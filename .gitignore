@@ -1,0 +1,19 @@
+﻿# dependencies
+node_modules/
+
+# build
+/dist/
+/dist-server/
+
+# env/secrets
+.env
+.env.local
+
+# local data (recordings + visit DB)
+data/
+*.log
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
