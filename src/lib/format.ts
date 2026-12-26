@@ -32,6 +32,7 @@ export function statusLabel(status: Visit['status']): string {
     case 'transcribed': return 'Transcribed';
     case 'soap_ready': return 'SOAP ready';
     case 'entered': return 'Entered in AVImark';
+    case 'completed': return 'Completed';
     default: return status;
   }
 }
@@ -42,6 +43,7 @@ export function statusTone(status: Visit['status']): string {
     case 'transcribed': return 'bg-amber-50 text-amber-800 ring-amber-200';
     case 'soap_ready': return 'bg-teal-50 text-teal-800 ring-teal-200';
     case 'entered': return 'bg-emerald-50 text-emerald-800 ring-emerald-200';
+    case 'completed': return 'bg-emerald-100 text-emerald-900 ring-emerald-300';
     default: return 'bg-slate-100 text-slate-700 ring-slate-200';
   }
 }
@@ -94,46 +96,56 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
+function clean(v?: string | null): string {
+  const t = (v || '').trim();
+  if (!t) return '';
+  const lower = t.toLowerCase();
+  if (['not documented','not discussed','not discussed/documented','n/a','na','none documented','unknown'].includes(lower)) return '';
+  return t;
+}
+
 export function formatSoapSection(section: 'S' | 'O' | 'A' | 'P', v: Visit): string {
   const s = v.soap;
   if (section === 'S') {
     const lines: string[] = [];
     lines.push('S:');
-    if (s.subjective.chiefComplaint) lines.push(`Chief complaint: ${s.subjective.chiefComplaint}`);
-    if (s.subjective.history) lines.push(`History: ${s.subjective.history}`);
-    if (s.subjective.medications) lines.push(`Current medications: ${s.subjective.medications}`);
-    if (s.subjective.allergies) lines.push(`Allergies: ${s.subjective.allergies}`);
-    if (s.subjective.diet) lines.push(`Diet: ${s.subjective.diet}`);
-    if (s.subjective.environment) lines.push(`Environment: ${s.subjective.environment}`);
+    const cc=clean(s.subjective.chiefComplaint); if (cc) lines.push(`Chief complaint: ${cc}`);
+    const h=clean(s.subjective.history); if (h) lines.push(`History: ${h}`);
+    const meds=clean(s.subjective.medications); if (meds) lines.push(`Current medications: ${meds}`);
+    const al=clean(s.subjective.allergies); if (al) lines.push(`Allergies: ${al}`);
+    const diet=clean(s.subjective.diet); if (diet) lines.push(`Diet: ${diet}`);
+    const env=clean(s.subjective.environment); if (env) lines.push(`Environment: ${env}`);
     return lines.join('\n').trim();
   }
   if (section === 'O') {
     const lines: string[] = [];
     lines.push('O:');
     const vitals = [
-      s.objective.attitude ? `Attitude: ${s.objective.attitude}` : '',
-      s.objective.temperature ? `Temp: ${s.objective.temperature}` : '',
-      s.objective.heartRate ? `HR: ${s.objective.heartRate}` : '',
-      s.objective.respiratoryRate ? `RR: ${s.objective.respiratoryRate}` : '',
-      s.objective.weight ? `Wt: ${s.objective.weight}` : '',
-      s.objective.bcs ? `BCS: ${s.objective.bcs}` : '',
-      s.objective.mmCrt ? `MM/CRT: ${s.objective.mmCrt}` : '',
-      s.objective.hydration ? `Hydration: ${s.objective.hydration}` : '',
-      s.objective.painScore ? `Pain: ${s.objective.painScore}` : '',
+      clean(s.objective.attitude) ? `Attitude: ${clean(s.objective.attitude)}` : '',
+      clean(s.objective.temperature) ? `Temp: ${clean(s.objective.temperature)}` : '',
+      clean(s.objective.heartRate) ? `HR: ${clean(s.objective.heartRate)}` : '',
+      clean(s.objective.respiratoryRate) ? `RR: ${clean(s.objective.respiratoryRate)}` : '',
+      clean(s.objective.weight) ? `Wt: ${clean(s.objective.weight)}` : '',
+      clean(s.objective.bcs) ? `BCS: ${clean(s.objective.bcs)}` : '',
+      clean(s.objective.mmCrt) ? `MM/CRT: ${clean(s.objective.mmCrt)}` : '',
+      clean(s.objective.hydration) ? `Hydration: ${clean(s.objective.hydration)}` : '',
+      clean(s.objective.painScore) ? `Pain: ${clean(s.objective.painScore)}` : '',
     ].filter(Boolean);
     if (vitals.length) lines.push(vitals.join('   '));
-    if (s.objective.physicalExam) { lines.push('Physical exam:'); lines.push(s.objective.physicalExam); }
-    if (s.objective.diagnostics) { lines.push(`Diagnostics: ${s.objective.diagnostics}`); }
+    const pe=clean(s.objective.physicalExam); if (pe) { lines.push('Physical exam:'); lines.push(pe); }
+    const dx=clean(s.objective.diagnostics); if (dx) { lines.push(`Diagnostics: ${dx}`); }
     return lines.join('\n').trim();
   }
   if (section === 'A') {
     const lines: string[] = [];
     lines.push('A:');
     s.assessment.forEach((a, i) => {
+      const problem=clean(a.problem); const diff=clean(a.differentials); const rat=clean(a.rationale);
+      if (!problem && !diff && !rat) return;
       const prefix = s.assessment.length > 1 ? `${i + 1}. ` : '';
-      if (a.problem) lines.push(`${prefix}${a.problem}`);
-      if (a.differentials) lines.push(`   Differentials: ${a.differentials}`);
-      if (a.rationale) lines.push(`   Rationale: ${a.rationale}`);
+      if (problem) lines.push(`${prefix}${problem}`);
+      if (diff) lines.push(`   Differentials: ${diff}`);
+      if (rat) lines.push(`   Rationale: ${rat}`);
     });
     return lines.join('\n').trim();
   }
@@ -141,17 +153,19 @@ export function formatSoapSection(section: 'S' | 'O' | 'A' | 'P', v: Visit): str
   const lines: string[] = [];
   lines.push('P:');
   s.plan.forEach((p, i) => {
+    const problem=clean(p.problem); const diagnostics=clean(p.diagnostics); const treatments=clean(p.treatments); const medications=clean(p.medications); const ed=clean(p.clientEducation); const fu=clean(p.followUp);
+    if (!problem && !diagnostics && !treatments && !medications && !ed && !fu) return;
     const prefix = s.plan.length > 1 ? `${i + 1}. ` : '';
-    const label = p.problem || (s.plan.length > 1 ? `Problem ${i + 1}` : '');
+    const label = problem || (s.plan.length > 1 ? `Problem ${i + 1}` : '');
     if (label) lines.push(`${prefix}${label}`);
-    if (p.diagnostics) lines.push(`   Dx: ${p.diagnostics}`);
-    if (p.treatments) lines.push(`   Tx: ${p.treatments}`);
-    if (p.medications) lines.push(`   Rx:\n${indentBlock(p.medications, '      ')}`);
-    if (p.clientEducation) lines.push(`   Client education: ${p.clientEducation}`);
-    if (p.followUp) lines.push(`   Follow-up: ${p.followUp}`);
+    if (diagnostics) lines.push(`   Dx: ${diagnostics}`);
+    if (treatments) lines.push(`   Tx: ${treatments}`);
+    if (medications) lines.push(`   Rx:\n${indentBlock(medications, '      ')}`);
+    if (ed) lines.push(`   Client education: ${ed}`);
+    if (fu) lines.push(`   Follow-up: ${fu}`);
   });
-  if (s.clientCommunication) { lines.push('Client communication: ' + s.clientCommunication); }
-  if (s.followUpSummary) { lines.push('Follow-up summary: ' + s.followUpSummary); }
+  const cc=clean(s.clientCommunication); if (cc) { lines.push('Client communication: ' + cc); }
+  const fsu=clean(s.followUpSummary); if (fsu) { lines.push('Follow-up summary: ' + fsu); }
   return lines.join('\n').trim();
 }
 
@@ -162,9 +176,10 @@ function indentBlock(text: string, indent: string): string {
 export function formatFullForAvimark(v: Visit): string {
   const m = v.meta;
   const header: string[] = [];
-  header.push(`PATIENT: ${m.patientName || ''} | ${m.species || ''} ${m.breed ? `(${m.breed})` : ''} | ${m.sex || ''} | Age: ${m.age || ''} | Wt: ${m.weight || v.soap.objective.weight || ''}`);
-  header.push(`OWNER: ${m.ownerName || ''}${m.phone ? ` (${m.phone})` : ''}`);
-  header.push(`DATE: ${m.visitDate || ''} ${m.visitTime || ''} | VISIT: ${m.visitType || ''}`);
+  const patientLine = [`PATIENT: ${m.patientName || ''}`, m.avimarkPatientId ? `AVImark ID: ${m.avimarkPatientId}` : '', m.species || '', m.breed ? `(${m.breed})` : ''].filter(Boolean).join(' | ');
+  header.push(patientLine);
+  if (m.ownerName || m.phone) header.push(`OWNER: ${m.ownerName || ''}${m.phone ? ` (${m.phone})` : ''}`.trim());
+  if (m.visitDate || m.visitTime || m.visitType) header.push(`DATE: ${m.visitDate || ''} ${m.visitTime || ''} | VISIT: ${m.visitType || ''}`.trim());
   if (m.reason) header.push(`REASON: ${m.reason}`);
   header.push('');
 
@@ -179,6 +194,10 @@ export function formatFullForAvimark(v: Visit): string {
   ].join('\n');
 
   return [...header, body].join('\n').trim() + '\n';
+}
+
+export function formatCompleteSoap(v: Visit): string {
+  return formatFullForAvimark(v);
 }
 
 export function hasAnySoapContent(soap: SoapNote): boolean {
