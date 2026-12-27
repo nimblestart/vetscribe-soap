@@ -1,19 +1,19 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#14b8a6"/>
-      <stop offset="100%" stop-color="#0f766e"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M20 18v10c0 7 5 12 12 12s12-5 12-12V18"/>
-    <path d="M32 40v6"/>
-    <path d="M26 46h12"/>
-    <circle cx="20" cy="16" r="2" fill="#fff"/>
-    <circle cx="44" cy="16" r="2" fill="#fff"/>
-    <path d="M32 24v8M28 28h8" stroke-width="2.4"/>
-  </g>
-  <path d="M49 41c2.5 0 4.5 2 4.5 4.5S51.5 50 49 50s-4.5-2-4.5-4.5 2-4.5 4.5-4.5Z" fill="#ccfbf1"/>
-  <path d="M49 43.5v4M47 45.5h4" stroke="#0f766e" stroke-width="1.4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="150 110 1240 710" role="img" aria-labelledby="title desc">
+<title id="title">Audora symbol</title><desc id="desc">A flowing multicolor ribbon forming an arch around three blue sound bars.</desc>
+<defs>
+ <linearGradient id="ribbon" x1="190" y1="470" x2="1350" y2="470" gradientUnits="userSpaceOnUse">
+  <stop offset="0" stop-color="#00d4df"/><stop offset="0.16" stop-color="#008dff"/><stop offset="0.34" stop-color="#0757f4"/><stop offset="0.49" stop-color="#08c8ec"/><stop offset="0.61" stop-color="#00a83e"/><stop offset="0.72" stop-color="#ffe000"/><stop offset="0.82" stop-color="#ff6a16"/><stop offset="0.91" stop-color="#ed087e"/><stop offset="1" stop-color="#4c00e8"/>
+ </linearGradient>
+ <linearGradient id="bars" x1="0" y1="440" x2="0" y2="690" gradientUnits="userSpaceOnUse"><stop stop-color="#00b9ed"/><stop offset="1" stop-color="#0752d9"/></linearGradient>
+ <linearGradient id="leftFold" x1="230" y1="620" x2="570" y2="720" gradientUnits="userSpaceOnUse"><stop stop-color="#00dce5"/><stop offset="1" stop-color="#0750e9"/></linearGradient>
+</defs>
+<path d="M 1348,712 1323,713 1303,710 1297,707 1283,704 1262,694 1246,684 1227,669 1192,633 1154,583 1130,547 1038,402 986,326 927,229 909,205 895,190 863,165 829,149 795,140 777,138 745,138 707,145 685,153 669,161 641,180 615,205 585,243 553,291 483,403 399,547 348,623 311,668 269,710 228,742 192,764 205,766 252,767 311,761 342,754 377,743 399,734 431,717 456,700 477,683 509,651 521,637 549,600 615,502 655,451 680,426 705,407 732,394 755,389 772,389 784,391 797,395 814,403 838,419 869,449 889,474 915,514 933,547 976,635 1006,686 1025,711 1048,735 1066,749 1096,766 1121,775 1153,781 1198,781 1215,778 1249,769 1277,758 1317,736 Z" fill="url(#ribbon)" fill-rule="evenodd"/>
+<!-- subtle lower-left folded edge from the original mark -->
+<path d="M193 764 C315 748 425 704 502 641 C538 611 559 584 576 570 C518 641 474 691 414 722 C335 757 255 770 193 764Z" fill="url(#leftFold)" opacity="0.92"/>
+<!-- three centered, rounded sound bars -->
+<g fill="url(#bars)">
+ <rect x="652" y="499" width="55" height="133" rx="27.5"/>
+ <rect x="739" y="440" width="56" height="250" rx="28"/>
+ <rect x="827" y="499" width="55" height="133" rx="27.5"/>
+</g>
 </svg>

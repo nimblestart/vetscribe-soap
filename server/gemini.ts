@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import { EMPTY_SOAP, type SoapNote, type SoapSectionKey, type VisitMeta } from './types.js';
 
@@ -34,7 +34,7 @@ export function getGeminiConfig() {
   return {
     hasGeminiKey: Boolean((process.env.GEMINI_API_KEY || '').trim()),
     defaultModel: getModel(),
-    clinicName: (process.env.CLINIC_NAME || 'Small Animal Clinic').trim(),
+    clinicName: (process.env.CLINIC_NAME || 'Taylor Veterinary Clinic').trim(),
   };
 }
 
@@ -256,7 +256,7 @@ export async function generateSoapDemoFallback(args: Omit<GeminiGenerateArgs, 'a
     subjective: {
       chiefComplaint: m.reason || complaint,
       history: transcript
-        ? `Owner reports: ${complaint}.\n\nTranscript summary (demo mode - review/edit):\n${transcript.slice(0, 1200)}${transcript.length > 1200 ? '…' : ''}`
+        ? `Owner reports: ${complaint}.\n\nTranscript summary (demo mode - review/edit):\n${transcript.slice(0, 1200)}${transcript.length > 1200 ? 'â€¦' : ''}`
         : `Owner reports: ${complaint}.`,
       medications: /heartgard/i.test(transcript) ? 'Heartgard monthly (per owner).' : '',
       allergies: /no known allergies/i.test(transcript) ? 'No known allergies reported.' : '',
@@ -567,3 +567,4 @@ function mergeSoapLocal(current: SoapNote, patch: Partial<SoapNote>): SoapNote {
     followUpSummary: patch.followUpSummary ?? current.followUpSummary,
   };
 }
+
