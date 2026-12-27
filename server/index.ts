@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createVisit, deleteVisit, getUploadsDir, getVisit, listVisits, updateVisit } from './storage.js';
 import { generateSoapWithGemini, getGeminiConfig } from './gemini.js';
-import { EMPTY_SOAP, emptyMeta, type Visit, type VisitMeta, type SoapNote } from './types.js';
+import { EMPTY_SOAP, emptyMeta, emptyTransfer, type Visit, type VisitMeta, type SoapNote, type SoapSectionKey } from './types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -70,7 +70,7 @@ function paramId(req: express.Request): string {
 function parseMeta(body: any): Partial<VisitMeta> {
   const src = body?.meta && typeof body.meta === 'object' ? body.meta : body;
   const out: any = {};
-  const fields = ['patientName','species','breed','sex','age','weight','ownerName','phone','visitDate','visitTime','visitType','reason','presentingComplaint'];
+  const fields = ['avimarkPatientId','patientName','species','breed','sex','age','weight','ownerName','phone','visitDate','visitTime','visitType','reason','presentingComplaint'];
   for (const f of fields) {
     if (typeof src?.[f] === 'string') out[f] = src[f];
   }
@@ -125,6 +125,7 @@ app.get('/api/config', (_req, res) => {
 app.post('/api/demo', asyncHandler(async (_req, res) => {
   const demoMeta: VisitMeta = {
     ...emptyMeta(),
+    avimarkPatientId: 'DEMO-1001',
     patientName: 'Bella',
     species: 'Canine',
     breed: 'Labrador Retriever',
@@ -194,12 +195,23 @@ app.put('/api/visits/:id', (req, res) => {
   if (req.body?.meta) patch.meta = { ...existing.meta, ...parseMeta(req.body) } as VisitMeta;
   if (typeof req.body?.transcript === 'string') patch.transcript = req.body.transcript;
   if (typeof req.body?.transcriptRaw === 'string') patch.transcriptRaw = req.body.transcriptRaw;
+  if (typeof req.body?.notes === 'string') patch.notes = req.body.notes;
   if (req.body?.soap) patch.soap = normalizeIncomingSoap(req.body.soap);
   if (typeof req.body?.avimarkNotes === 'string') patch.avimarkNotes = req.body.avimarkNotes;
   if (typeof req.body?.handoffText === 'string') patch.handoffText = req.body.handoffText;
+  if (req.body?.transfer && typeof req.body.transfer === 'object') {
+    const t = req.body.transfer;
+    patch.transfer = {
+      subjective: !!t.subjective,
+      objective: !!t.objective,
+      assessment: !!t.assessment,
+      plan: !!t.plan,
+    } as any;
+  }
   if (typeof req.body?.enteredBy === 'string') patch.enteredBy = req.body.enteredBy;
   if (typeof req.body?.status === 'string') patch.status = req.body.status;
   if (req.body?.enteredAt === null || typeof req.body?.enteredAt === 'string') patch.enteredAt = req.body.enteredAt;
+  if (req.body?.completedAt === null || typeof req.body?.completedAt === 'string') patch.completedAt = req.body.completedAt;
   if (typeof req.body?.audioDurationSec === 'number') patch.audioDurationSec = req.body.audioDurationSec;
   const updated = updateVisit(paramId(req), patch);
   res.json({ visit: updated });
@@ -258,10 +270,15 @@ app.post('/api/visits/:id/generate', asyncHandler(async (req, res) => {
 
   const meta = { ...visit.meta, ...parseMeta(req.body) } as VisitMeta;
   const transcriptInput = typeof req.body?.transcript === 'string' ? req.body.transcript : visit.transcript;
+  const notesInput = typeof req.body?.notes === 'string' ? req.body.notes : (visit as any).notes || '';
   const model = typeof req.body?.model === 'string' && req.body.model.trim() ? req.body.model.trim() : (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite');
+  const sectionRaw = typeof req.body?.section === 'string' ? req.body.section : null;
+  const allowedSections = ['subjective','objective','assessment','plan'];
+  const section = sectionRaw && allowedSections.includes(sectionRaw) ? (sectionRaw as SoapSectionKey) : undefined;
+  const existingSoap = req.body?.existingSoap ? normalizeIncomingSoap(req.body.existingSoap) : visit.soap;
 
-  // Persist meta/transcript before generation so nothing is lost on error
-  updateVisit(visit.id, { meta, transcript: transcriptInput, error: null });
+  // Persist meta/transcript/notes before generation so nothing is lost on error
+  updateVisit(visit.id, { meta, transcript: transcriptInput, notes: notesInput, error: null });
 
   const audioPath = visit.audioFile ? path.join(uploadsDir, path.basename(visit.audioFile)) : null;
   const result = await generateSoapWithGemini({
@@ -270,7 +287,10 @@ app.post('/api/visits/:id/generate', asyncHandler(async (req, res) => {
     audioPath,
     audioMimeType: visit.audioMimeType,
     transcript: transcriptInput,
+    notes: notesInput,
     meta,
+    section,
+    existingSoap,
   });
 
   const updated = updateVisit(visit.id, {
@@ -291,14 +311,18 @@ app.post('/api/visits/:id/status', (req, res) => {
   const visit = getVisit(paramId(req));
   if (!visit) return res.status(404).json({ error: 'Visit not found' });
   const status = req.body?.status;
-  const allowed = ['draft', 'transcribed', 'soap_ready', 'entered'];
+  const allowed = ['draft', 'transcribed', 'soap_ready', 'entered', 'completed'];
   if (!allowed.includes(status)) return res.status(400).json({ error: 'Invalid status' });
   const patch: Partial<Visit> = { status };
   if (status === 'entered') {
     patch.enteredAt = new Date().toISOString();
     if (typeof req.body?.enteredBy === 'string') patch.enteredBy = req.body.enteredBy;
+  } else if (status === 'completed') {
+    patch.completedAt = new Date().toISOString();
+    if (!visit.enteredAt) patch.enteredAt = new Date().toISOString();
   } else {
     patch.enteredAt = null;
+    patch.completedAt = null;
   }
   const updated = updateVisit(visit.id, patch);
   res.json({ visit: updated });

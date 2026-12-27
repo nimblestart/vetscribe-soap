@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EMPTY_SOAP, emptyMeta, makeId, type Visit, type VisitStatus, type VisitsIndex } from './types.js';
+import { EMPTY_SOAP, emptyMeta, emptyTransfer, makeId, type Visit, type VisitStatus, type VisitsIndex } from './types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -17,13 +17,43 @@ function ensureDirs() {
   }
 }
 
+function normalizeVisit(v: any): Visit {
+  const now = new Date().toISOString();
+  const meta = { ...emptyMeta(), ...(v?.meta || {}) };
+  // back-compat: older records may not have avimarkPatientId
+  if (typeof meta.avimarkPatientId !== 'string') meta.avimarkPatientId = '';
+  return {
+    id: typeof v?.id === 'string' ? v.id : makeId(),
+    status: (v?.status as VisitStatus) || 'draft',
+    createdAt: typeof v?.createdAt === 'string' ? v.createdAt : now,
+    updatedAt: typeof v?.updatedAt === 'string' ? v.updatedAt : now,
+    meta,
+    transcript: typeof v?.transcript === 'string' ? v.transcript : '',
+    transcriptRaw: typeof v?.transcriptRaw === 'string' ? v.transcriptRaw : '',
+    notes: typeof v?.notes === 'string' ? v.notes : '',
+    soap: mergeSoap(structuredClone(EMPTY_SOAP), v?.soap || structuredClone(EMPTY_SOAP)),
+    audioFile: typeof v?.audioFile === 'string' ? v.audioFile : null,
+    audioOriginalName: typeof v?.audioOriginalName === 'string' ? v.audioOriginalName : null,
+    audioMimeType: typeof v?.audioMimeType === 'string' ? v.audioMimeType : null,
+    audioDurationSec: typeof v?.audioDurationSec === 'number' ? v.audioDurationSec : null,
+    avimarkNotes: typeof v?.avimarkNotes === 'string' ? v.avimarkNotes : '',
+    handoffText: typeof v?.handoffText === 'string' ? v.handoffText : '',
+    transfer: { ...emptyTransfer(), ...(v?.transfer && typeof v.transfer === 'object' ? v.transfer : {}) },
+    enteredBy: typeof v?.enteredBy === 'string' ? v.enteredBy : '',
+    enteredAt: typeof v?.enteredAt === 'string' ? v.enteredAt : null,
+    completedAt: typeof v?.completedAt === 'string' ? v.completedAt : null,
+    modelUsed: typeof v?.modelUsed === 'string' ? v.modelUsed : null,
+    error: typeof v?.error === 'string' ? v.error : null,
+  };
+}
+
 function readDb(): VisitsIndex {
   ensureDirs();
   try {
     const raw = fs.readFileSync(DB_PATH, 'utf-8');
     const parsed = JSON.parse(raw) as VisitsIndex;
     if (!parsed || !Array.isArray(parsed.visits)) return { visits: [] };
-    return parsed;
+    return { visits: parsed.visits.map(normalizeVisit) };
   } catch {
     return { visits: [] };
   }
@@ -53,7 +83,7 @@ export function getVisit(id: string): Visit | undefined {
 
 export function createVisit(partial?: Partial<Visit>): Visit {
   const now = new Date().toISOString();
-  const visit: Visit = {
+  const visit: Visit = normalizeVisit({
     id: makeId(),
     status: 'draft',
     createdAt: now,
@@ -61,6 +91,7 @@ export function createVisit(partial?: Partial<Visit>): Visit {
     meta: { ...emptyMeta(), ...(partial?.meta || {}) },
     transcript: partial?.transcript ?? '',
     transcriptRaw: partial?.transcriptRaw ?? '',
+    notes: partial?.notes ?? '',
     soap: partial?.soap ?? structuredClone(EMPTY_SOAP),
     audioFile: partial?.audioFile ?? null,
     audioOriginalName: partial?.audioOriginalName ?? null,
@@ -68,11 +99,13 @@ export function createVisit(partial?: Partial<Visit>): Visit {
     audioDurationSec: partial?.audioDurationSec ?? null,
     avimarkNotes: partial?.avimarkNotes ?? '',
     handoffText: partial?.handoffText ?? '',
+    transfer: partial?.transfer ?? emptyTransfer(),
     enteredBy: partial?.enteredBy ?? '',
     enteredAt: partial?.enteredAt ?? null,
+    completedAt: partial?.completedAt ?? null,
     modelUsed: partial?.modelUsed ?? null,
     error: null,
-  };
+  });
   const db = readDb();
   db.visits.push(visit);
   writeDb(db);
@@ -89,16 +122,23 @@ export function updateVisit(id: string, patch: Partial<Visit>): Visit | undefine
     ...patch,
     meta: patch.meta ? { ...current.meta, ...patch.meta } : current.meta,
     soap: patch.soap ? mergeSoap(current.soap, patch.soap) : current.soap,
+    transfer: patch.transfer ? { ...current.transfer, ...patch.transfer } : current.transfer,
     handoffText: patch.handoffText !== undefined ? patch.handoffText : current.handoffText,
+    notes: patch.notes !== undefined ? patch.notes : current.notes,
     updatedAt: new Date().toISOString(),
   };
-  // status sanity: if enteredAt set, keep status unless explicitly changed
+  // status sanity
   if (patch.status === 'entered' && !next.enteredAt) {
     next.enteredAt = new Date().toISOString();
   }
-  if (patch.status && patch.status !== 'entered') {
-    // preserve enteredAt? no - if moved back, clear
-    if (current.status === 'entered') next.enteredAt = null;
+  if (patch.status === 'completed' && !next.completedAt) {
+    next.completedAt = new Date().toISOString();
+  }
+  if (patch.status && patch.status !== 'entered' && patch.status !== 'completed') {
+    if (current.status === 'entered' || current.status === 'completed') {
+      next.enteredAt = null;
+      next.completedAt = null;
+    }
   }
   db.visits[idx] = next;
   writeDb(db);

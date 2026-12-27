@@ -1,12 +1,12 @@
 ﻿{
-  "name": "VetScribe SOAP",
-  "short_name": "VetScribe",
-  "description": "Record veterinary visits, generate SOAP notes with Gemini, and hand off for AVImark entry.",
+  "name": "AUDORA",
+  "short_name": "AUDORA",
+  "description": "Listen. Understand. Document. Veterinary visit recording, SOAP note generation, and AVImark handoff.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#0f766e",
+  "background_color": "#F5F8FC",
+  "theme_color": "#008F83",
   "icons": [
     {
       "src": "/icon.svg",

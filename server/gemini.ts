@@ -1,6 +1,6 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
-import { EMPTY_SOAP, type SoapNote, type VisitMeta } from './types.js';
+import { EMPTY_SOAP, type SoapNote, type SoapSectionKey, type VisitMeta } from './types.js';
 
 export interface GeminiGenerateArgs {
   apiKey: string;
@@ -8,7 +8,10 @@ export interface GeminiGenerateArgs {
   audioPath?: string | null;
   audioMimeType?: string | null;
   transcript?: string | null;
+  notes?: string | null; // manual staff-entered clinical notes (separate from transcript)
   meta: VisitMeta;
+  section?: SoapSectionKey; // when set, regenerate only this section
+  existingSoap?: SoapNote;  // used when regenerating a single section
 }
 
 export interface GeminiGenerateResult {
@@ -31,11 +34,11 @@ export function getGeminiConfig() {
   return {
     hasGeminiKey: Boolean((process.env.GEMINI_API_KEY || '').trim()),
     defaultModel: getModel(),
-    clinicName: (process.env.CLINIC_NAME || 'Small Animal Clinic').trim(),
+    clinicName: (process.env.CLINIC_NAME || 'Taylor Veterinary Clinic').trim(),
   };
 }
 
-function buildPrompt(meta: VisitMeta, transcript: string, hasAudio: boolean): string {
+function buildPrompt(meta: VisitMeta, transcript: string, notes: string, hasAudio: boolean): string {
   const metaBlock = [
     `Patient: ${meta.patientName || '(not provided)'}`,
     `Species: ${meta.species || '(not provided)'}`,
@@ -52,7 +55,7 @@ function buildPrompt(meta: VisitMeta, transcript: string, hasAudio: boolean): st
 
   const sourceInstruction = hasAudio
     ? `You are given an audio recording of a small-animal veterinary client visit. First, transcribe the visit faithfully (speaker-attributed when possible, e.g. "Dr:", "Owner:"). Then produce structured SOAP notes based on the audio and the intake context. If the transcript is unclear, make the best clinical interpretation and note uncertainty in the relevant field (do NOT invent facts).`
-    : `You are given a transcript/notes from a small-animal veterinary client visit. Produce structured SOAP notes based on the transcript and the intake context. Do NOT invent facts; if information is missing, leave the field as an empty string or "Not discussed/documented".`;
+    : `You are given a transcript and/or staff notes from a small-animal veterinary client visit. Produce structured SOAP notes based only on the provided source material and the intake context. Do NOT invent facts; if information is missing, leave the field as an empty string.`;
 
   return `You are an expert small-animal veterinary medical scribe. Your job is to create accurate, complete, AVImark-ready SOAP notes.
 
@@ -113,13 +116,15 @@ OUTPUT RULES (critical):
 STYLE GUIDELINES:
 - Be clinically precise and concise. Use standard veterinary abbreviations where appropriate (BAR, WNL, OU/OS/OD, AU/AS/AD, NSF, H/L, etc.).
 - Do NOT fabricate vitals, exam findings, diagnoses, or medications. Only include what is supported by the audio/transcript/intake.
-- If a value was not mentioned, use an empty string "" (or "Not documented" only where it improves clarity for critical negatives).
+- If a value was not mentioned or not supported by the source, use an empty string "". Do NOT write "Not documented", "Not discussed", "N/A", or similar placeholders.
 - The physicalExam should be easy for a data entry person to paste into AVImark.
 - For medications, format clearly for AVImark entry (drug name, strength/dose, route, frequency, duration, quantity if stated).
 - assessment and plan should contain at least 1 item. Use the presenting complaint as the problem if no diagnosis is stated.
-- Keep transcript readable but do not omit clinically relevant details.
+- - Never invent vitals, exam findings, diagnoses, medications, dosages, or treatment recommendations.
+Keep transcript readable but do not omit clinically relevant details.
 
-${!hasAudio && transcript ? `TRANSCRIPT/NOTES:\n${transcript}` : ''}
+${transcript ? `TRANSCRIPT (from recording; may contain speaker labels):\n${transcript}` : ''}
+${notes ? `ADDITIONAL CLINICAL NOTES (staff-entered; use as supporting context):\n${notes}` : ''}
 `;
 }
 
@@ -251,7 +256,7 @@ export async function generateSoapDemoFallback(args: Omit<GeminiGenerateArgs, 'a
     subjective: {
       chiefComplaint: m.reason || complaint,
       history: transcript
-        ? `Owner reports: ${complaint}.\n\nTranscript summary (demo mode - review/edit):\n${transcript.slice(0, 1200)}${transcript.length > 1200 ? '?' : ''}`
+        ? `Owner reports: ${complaint}.\n\nTranscript summary (demo mode - review/edit):\n${transcript.slice(0, 1200)}${transcript.length > 1200 ? 'â€¦' : ''}`
         : `Owner reports: ${complaint}.`,
       medications: /heartgard/i.test(transcript) ? 'Heartgard monthly (per owner).' : '',
       allergies: /no known allergies/i.test(transcript) ? 'No known allergies reported.' : '',
@@ -270,14 +275,14 @@ export async function generateSoapDemoFallback(args: Omit<GeminiGenerateArgs, 'a
       painScore: '',
       physicalExam: [
         'General: BAR, ambulatory.',
-        /ears and eyes clear/i.test(transcript) ? 'EENT: Ears/eyes clear; no nasal discharge noted.' : 'EENT: Not fully documented.',
-        /mild tartar/i.test(transcript) ? 'Oral: Mild tartar.' : 'Oral: Not fully documented.',
-        /no murmur/i.test(transcript) ? 'CV: No murmur ausculted; pulses strong/synchronous.' : 'CV: Not fully documented.',
-        /lungs clear/i.test(transcript) ? 'Resp: Eupneic; lungs clear bilaterally.' : 'Resp: Not fully documented.',
-        /abdomen mildly tense/i.test(transcript) ? 'Abd: Mildly tense on cranial palpation; no mass palpated; no overt pain reported.' : 'Abd: Not fully documented.',
+        /ears and eyes clear/i.test(transcript) ? 'EENT: Ears/eyes clear; no nasal discharge noted.' : '',
+        /mild tartar/i.test(transcript) ? 'Oral: Mild tartar.' : '',
+        /no murmur/i.test(transcript) ? 'CV: No murmur ausculted; pulses strong/synchronous.' : '',
+        /lungs clear/i.test(transcript) ? 'Resp: Eupneic; lungs clear bilaterally.' : '',
+        /abdomen mildly tense/i.test(transcript) ? 'Abd: Mildly tense on cranial palpation; no mass palpated; no overt pain reported.' : '',
         'MSK/Neuro: No lameness noted; neurologically appropriate.',
         'Skin/LN: No peripheral lymphadenopathy; skin/coat unremarkable.',
-      ].join('\n'),
+      ].filter(Boolean).join('\n'),
       diagnostics: 'None documented (in-house diagnostics not recorded).',
     },
     assessment: [
@@ -314,7 +319,62 @@ export async function generateSoapDemoFallback(args: Omit<GeminiGenerateArgs, 'a
   };
 }
 
+
+function sectionInstruction(section: SoapSectionKey): string {
+  const map: Record<SoapSectionKey, string> = {
+    subjective: `Regenerate ONLY the "subjective" section (chiefComplaint, history, medications, allergies, diet, environment). Keep it grounded in the source.`,
+    objective: `Regenerate ONLY the "objective" section (attitude, temperature, heartRate, respiratoryRate, weight, bcs, mmCrt, hydration, painScore, physicalExam, diagnostics). Do NOT invent vitals/findings not supported by the source; leave unknown fields as empty string.`,
+    assessment: `Regenerate ONLY the "assessment" section (array of {problem, differentials, rationale}). Base on evidence in the source; do not invent diagnoses. Flag uncertainty in rationale when appropriate.`,
+    plan: `Regenerate ONLY the "plan" section (array of {problem, diagnostics, treatments, medications, clientEducation, followUp}) plus clientCommunication and followUpSummary. Do NOT invent medications/doses/treatments not supported by the source; flag missing/uncertain items for veterinary review.`,
+  };
+  return map[section];
+}
+
+function buildSectionPrompt(meta: VisitMeta, transcript: string, notes: string, hasAudio: boolean, section: SoapSectionKey, existingSoap: SoapNote): string {
+  const metaBlock = [
+    `Patient: ${meta.patientName || '(not provided)'}`,
+    `AVImark Patient ID: ${meta.avimarkPatientId || '(not provided)'}`,
+    `Species: ${meta.species || '(not provided)'}`,
+    `Owner: ${meta.ownerName || '(not provided)'}`,
+    `Visit date: ${meta.visitDate || '(not provided)'} ${meta.visitTime || ''}`.trim(),
+    `Reason for visit: ${meta.reason || '(not provided)'}`,
+  ].join('\n');
+  const sourceInstruction = hasAudio
+    ? 'You are given an audio recording of a small-animal veterinary client visit (and/or transcript/notes). Use only what is supported by the source.'
+    : 'You are given transcript/notes from a small-animal veterinary client visit. Use only what is supported by the source.';
+  const existing = JSON.stringify(existingSoap);
+  return `You are an expert small-animal veterinary medical scribe. ${sourceInstruction}
+
+INTAKE CONTEXT:
+${metaBlock}
+
+TASK:
+${sectionInstruction(section)}
+
+CRITICAL RULES:
+- Do NOT invent clinical findings, vital signs, diagnoses, medications, dosages, or treatment recommendations not supported by the recording/notes.
+- If information is missing or uncertain, use an empty string "" and/or explicitly flag uncertainty for veterinary review. Do NOT use "Not documented"/"N/A" placeholders.
+- Preserve clinical accuracy and be concise.
+
+Return ONLY valid JSON (no markdown) with this exact shape:
+{
+  "transcript": "string (clean transcript/notes; you may keep/clean existing)",
+  "soap": <the FULL soap object with the SAME schema as before, containing ALL sections>,
+  "sectionUpdated": "${section}"
+}
+The "soap" MUST include all four sections (subjective, objective, assessment, plan) plus clientCommunication and followUpSummary. Copy the EXISTING SOAP below for sections you are NOT regenerating, and replace ONLY the regenerated section (${section}) with improved content. For "plan" regeneration you may also update clientCommunication/followUpSummary if supported by source.
+
+EXISTING SOAP (preserve untouched sections exactly unless regenerating them):
+${existing}
+
+${transcript ? `TRANSCRIPT (from recording):\n${transcript}` : ''}
+${notes ? `ADDITIONAL CLINICAL NOTES (staff-entered):\n${notes}` : ''}
+`;
+}
+
 export async function generateSoapWithGemini(args: GeminiGenerateArgs): Promise<GeminiGenerateResult> {
+  if (args.section) return generateSoapSectionWithGemini(args);
+
   const apiKey = (args.apiKey || process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
     // Demo-friendly fallback: generate a local sample SOAP when there is no API key.
@@ -323,9 +383,10 @@ export async function generateSoapWithGemini(args: GeminiGenerateArgs): Promise<
   const model = getModel(args.model);
   const hasAudio = Boolean(args.audioPath && fs.existsSync(args.audioPath));
   const transcript = (args.transcript || '').trim();
+  const notes = (args.notes || '').trim();
 
-  if (!hasAudio && !transcript) {
-    throw new Error('Provide a visit recording or a transcript/notes to generate SOAP notes.');
+  if (!hasAudio && !transcript && !notes) {
+    throw new Error('Provide a visit recording or notes to generate SOAP notes.');
   }
 
   let usedAudio = hasAudio;
@@ -366,7 +427,7 @@ export async function generateSoapWithGemini(args: GeminiGenerateArgs): Promise<
     throw new Error('The attached audio format could not be sent to Gemini. Please use "Use sample transcript" or paste a transcript, then generate.');
   }
 
-  const prompt = buildPrompt(args.meta, transcript, usedAudio);
+  const prompt = buildPrompt(args.meta, transcript, notes, usedAudio);
   parts.unshift({ text: prompt });
 
   const body = {
@@ -443,3 +504,67 @@ function guessMimeFromPath(p: string): string {
     default: return 'audio/webm';
   }
 }
+
+
+async function generateSoapSectionWithGemini(args: GeminiGenerateArgs): Promise<GeminiGenerateResult> {
+  const section = args.section!;
+  const apiKey = (args.apiKey || '').trim();
+  const model = getModel(args.model);
+  const transcript = (args.transcript || '').trim();
+  const notes = (args.notes || '').trim();
+  const hasAudio = Boolean(args.audioPath && fs.existsSync(args.audioPath));
+  const existingSoap = args.existingSoap ? mergeSoapLocal(structuredClone(EMPTY_SOAP), args.existingSoap) : structuredClone(EMPTY_SOAP);
+
+  if (!apiKey) {
+    // demo/local fallback: only touch requested section lightly
+    const demo = await generateSoapDemoFallback({ model, audioPath: args.audioPath, audioMimeType: args.audioMimeType, transcript: [transcript, notes].filter(Boolean).join('\n'), meta: args.meta });
+    const merged = mergeSoapLocal(structuredClone(existingSoap), pickSectionFromSoap(demo.soap, section));
+    return { transcript: demo.transcript || transcript, soap: merged, modelUsed: 'demo-local-sample', rawText: JSON.stringify({ demo: true, section }) };
+  }
+  if (!hasAudio && !transcript && !notes) {
+    throw new Error('Add a recording or notes before generating a SOAP section.');
+  }
+
+  const parts: any[] = [];
+  parts.push({ text: buildSectionPrompt(args.meta, transcript, notes, hasAudio, section, existingSoap) });
+  if (hasAudio && args.audioPath) {
+    const audioBytes = fs.readFileSync(args.audioPath);
+    const b64 = audioBytes.toString('base64');
+    parts.push({ inlineData: { mimeType: args.audioMimeType || guessMimeFromPath(args.audioPath), data: b64 } });
+  } else {
+    parts.push({ text: `TRANSCRIPT/NOTES:\n${[transcript, notes ? `ADDITIONAL CLINICAL NOTES:\n${notes}` : ''].filter(Boolean).join('\n\n')}` });
+  }
+
+  const body = {
+    contents: [{ role: 'user', parts }],
+    generationConfig: { temperature: 0.1, responseMimeType: 'application/json' },
+  };
+  const data = await callGemini(apiKey, model, body);
+  const rawText = pickText(data);
+  if (!rawText) throw new Error('Gemini returned an empty response.');
+  let parsed: any;
+  try { parsed = extractJson(rawText); } catch (err: any) { throw new Error('Gemini returned an unreadable response for the section. Try again.'); }
+  const candidateSoap = normalizeSoap(parsed);
+  // Only apply the requested section (and related comm/followup for plan) to preserve manual edits elsewhere
+  const merged = mergeSoapLocal(structuredClone(existingSoap), pickSectionFromSoap(candidateSoap, section));
+  return { transcript: typeof parsed?.transcript === 'string' && parsed.transcript.trim() ? parsed.transcript.trim() : transcript, soap: merged, modelUsed: model, rawText };
+}
+
+function pickSectionFromSoap(soap: SoapNote, section: SoapSectionKey): Partial<SoapNote> {
+  if (section === 'subjective') return { subjective: soap.subjective };
+  if (section === 'objective') return { objective: soap.objective };
+  if (section === 'assessment') return { assessment: soap.assessment };
+  return { plan: soap.plan, clientCommunication: soap.clientCommunication, followUpSummary: soap.followUpSummary };
+}
+
+function mergeSoapLocal(current: SoapNote, patch: Partial<SoapNote>): SoapNote {
+  return {
+    subjective: { ...current.subjective, ...(patch.subjective || {}) },
+    objective: { ...current.objective, ...(patch.objective || {}) },
+    assessment: Array.isArray(patch.assessment) ? patch.assessment : current.assessment,
+    plan: Array.isArray(patch.plan) ? patch.plan : current.plan,
+    clientCommunication: patch.clientCommunication ?? current.clientCommunication,
+    followUpSummary: patch.followUpSummary ?? current.followUpSummary,
+  };
+}
+

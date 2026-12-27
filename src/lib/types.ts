@@ -1,8 +1,10 @@
-// Client-side types (kept in sync with server/types.ts).
+// Shared types used by both server and client.
+// This file is copied/kept in sync by convention (kept small & flat).
 
-export type VisitStatus = 'draft' | 'transcribed' | 'soap_ready' | 'entered';
+export type VisitStatus = 'draft' | 'transcribed' | 'soap_ready' | 'entered' | 'completed';
 
 export interface VisitMeta {
+  avimarkPatientId: string;
   patientName: string;
   species: string;
   breed: string;
@@ -37,8 +39,8 @@ export interface Objective {
   mmCrt: string;
   hydration: string;
   painScore: string;
-  physicalExam: string;
-  diagnostics: string;
+  physicalExam: string; // freeform multi-line
+  diagnostics: string; // in-house labs/imaging summary
 }
 
 export interface AssessmentItem {
@@ -65,6 +67,15 @@ export interface SoapNote {
   followUpSummary: string;
 }
 
+export type SoapSectionKey = 'subjective' | 'objective' | 'assessment' | 'plan';
+
+export interface SectionTransfer {
+  subjective: boolean;
+  objective: boolean;
+  assessment: boolean;
+  plan: boolean;
+}
+
 export interface Visit {
   id: string;
   status: VisitStatus;
@@ -73,15 +84,18 @@ export interface Visit {
   meta: VisitMeta;
   transcript: string;
   transcriptRaw: string;
+  notes: string; // manual additional clinical notes (separate from transcript)
   soap: SoapNote;
   audioFile: string | null;
   audioOriginalName: string | null;
   audioMimeType: string | null;
   audioDurationSec: number | null;
-  avimarkNotes: string;
-  handoffText: string;
+  avimarkNotes: string; // data entry notes / flags
+  handoffText: string; // editable full handoff note
+  transfer: SectionTransfer;
   enteredBy: string;
   enteredAt: string | null;
+  completedAt: string | null;
   modelUsed: string | null;
   error: string | null;
 }
@@ -138,12 +152,17 @@ export const EMPTY_SOAP: SoapNote = {
   followUpSummary: '',
 };
 
+export function emptyTransfer(): SectionTransfer {
+  return { subjective: false, objective: false, assessment: false, plan: false };
+}
+
 export function emptyMeta(): VisitMeta {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   const visitDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const visitTime = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   return {
+    avimarkPatientId: '',
     patientName: '',
     species: 'Canine',
     breed: '',
