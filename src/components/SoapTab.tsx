@@ -3,8 +3,8 @@ import { Copy, Check, RefreshCw, Loader2, Wand2, ChevronDown, ChevronUp } from '
 import type { Visit, SoapNote, SoapSectionKey } from '../lib/types';
 import { formatSoapSection, formatFullForAvimark } from '../lib/format';
 
-const inputCls = 'w-full rounded-[10px] border border-[#DFE7F0] bg-white px-3.5 py-2.5 text-sm text-[#172B45] outline-none transition placeholder:text-[#94A3B8] focus:border-[#008F83] focus:ring-4 focus:ring-[#008F83]/10';
-const labelCls = 'mb-1 block text-xs font-medium text-[#64748B]';
+const inputCls = 'w-full rounded-[10px] border border-[#D7E3EA] bg-white px-3.5 py-2.5 text-sm text-[#051933] outline-none transition placeholder:text-[#7A8C9D] focus:border-[#00E5FF] focus:ring-4 focus:ring-[#00E5FF]/20';
+const labelCls = 'mb-1 block text-xs font-medium text-[#5B6D7E]';
 const areaCls = `${inputCls} min-h-[84px] leading-relaxed`;
 
 export function Field({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
@@ -63,8 +63,8 @@ export function SoapTab(props: {
     const isBusy = busy === `regen-${section}`;
     const populated = hasContent(section);
     return (
-      <section className="rounded-2xl border border-[#DFE7F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-4 border-b border-[#EDF2F7]">
+      <section className="rounded-2xl border border-[#D7E3EA] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#E3EBEF]">
           <div className="flex items-start justify-between gap-3">
             <button type="button" onClick={() => setOpen((o) => ({ ...o, [section]: !o[section] }))} className="flex items-start gap-3 text-left min-w-0">
               <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${accent}`}>
@@ -72,18 +72,18 @@ export function SoapTab(props: {
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-semibold text-[#172B45]">{title}</h3>
-                  <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${populated ? 'bg-[#EAF9F7] text-[#0F6F68] ring-[#BFE7E2]' : 'bg-slate-50 text-slate-500 ring-slate-200'}`}>{populated ? 'Content' : 'Empty'}</span>
-                  <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${transferred ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-50 text-slate-600 ring-slate-200'}`}>{transferred ? 'Transferred' : 'Not transferred'}</span>
+                  <h3 className="text-base font-semibold text-[#051933]">{title}</h3>
+                  <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${populated ? 'bg-[#E6F7FA] text-[#00556B] ring-[#A9DEE8]' : 'bg-slate-50 text-slate-500 ring-slate-200'}`}>{populated ? 'Content' : 'Empty'}</span>
+                  <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${transferred ? 'bg-[#E6F7FA] text-[#00556B] ring-[#A9DEE8]' : 'bg-slate-50 text-slate-600 ring-slate-200'}`}>{transferred ? 'Transferred' : 'Not transferred'}</span>
                 </div>
-                <p className="mt-0.5 text-sm text-[#64748B]">{subtitle}</p>
+                <p className="mt-0.5 text-sm text-[#5B6D7E]">{subtitle}</p>
               </div>
             </button>
             <div className="flex items-center gap-1 shrink-0">
-              <button type="button" onClick={() => void copy(section, formatSoapSection(section === 'subjective' ? 'S' : section === 'objective' ? 'O' : section === 'assessment' ? 'A' : 'P', draft), title)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFE7F0] bg-white px-2.5 py-2 text-xs font-medium text-[#172B45] hover:bg-[#F5F8FC]">
-                {copied === section ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />} {copied === section ? 'Copied' : 'Copy'}
+              <button type="button" onClick={() => void copy(section, formatSoapSection(section === 'subjective' ? 'S' : section === 'objective' ? 'O' : section === 'assessment' ? 'A' : 'P', draft), title)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#D7E3EA] bg-white px-2.5 py-2 text-xs font-medium text-[#051933] hover:bg-[#F6FAFB]">
+                {copied === section ? <Check size={14} className="text-[#008DA6]" /> : <Copy size={14} />} {copied === section ? 'Copied' : 'Copy'}
               </button>
-              <button type="button" onClick={() => setOpen((o) => ({ ...o, [section]: !o[section] }))} className="rounded-lg p-2 text-[#64748B] hover:bg-[#F5F8FC] hover:text-[#172B45]" aria-label={open[section] ? `Collapse ${title}` : `Expand ${title}`}>
+              <button type="button" onClick={() => setOpen((o) => ({ ...o, [section]: !o[section] }))} className="rounded-lg p-2 text-[#5B6D7E] hover:bg-[#F6FAFB] hover:text-[#051933]" aria-label={open[section] ? `Collapse ${title}` : `Expand ${title}`}>
                 {open[section] ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
               </button>
             </div>
@@ -92,13 +92,13 @@ export function SoapTab(props: {
         {open[section] && (
           <div className="px-4 sm:px-5 py-4">
             {children}
-            <div className="mt-4 flex flex-col gap-3 border-t border-[#EDF2F7] pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <label className="inline-flex items-center gap-2 text-sm text-[#334155]">
-                <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-[#008F83] focus:ring-[#008F83]" checked={transferred} onChange={(e) => onToggleTransfer(section, e.target.checked)} />
+            <div className="mt-4 flex flex-col gap-3 border-t border-[#E3EBEF] pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <label className="inline-flex items-center gap-2 text-sm text-[#243B53]">
+                <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-[#008DA6] focus:ring-[#00E5FF]" checked={transferred} onChange={(e) => onToggleTransfer(section, e.target.checked)} />
                 <span>Marked as transferred to AVImark</span>
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => void onRegenerateSection(section)} disabled={!!busy || !canGenerate} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFE7F0] bg-white px-3 py-2 text-sm font-medium text-[#172B45] hover:bg-[#F5F8FC] disabled:opacity-50">
+                <button type="button" onClick={() => void onRegenerateSection(section)} disabled={!!busy || !canGenerate} className="inline-flex items-center gap-1.5 rounded-lg border border-[#D7E3EA] bg-white px-3 py-2 text-sm font-medium text-[#051933] hover:bg-[#F6FAFB] disabled:opacity-50">
                   {isBusy ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Regenerate section
                 </button>
               </div>
@@ -111,28 +111,28 @@ export function SoapTab(props: {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-[#DFE7F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4 sm:p-5">
+      <div className="rounded-2xl border border-[#D7E3EA] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-lg font-semibold text-[#172B45]">Generated SOAP Note</h3>
+              <h3 className="text-lg font-semibold text-[#051933]">Generated SOAP Note</h3>
               <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${statusTone(draft.status)}`}>{statusLabel(draft.status)}</span>
             </div>
-            <p className="mt-1 text-sm text-[#64748B]">Review and edit before copying into AVImark. You can copy the full note or individual sections.</p>
+            <p className="mt-1 text-sm text-[#5B6D7E]">Review and edit before copying into AVImark. You can copy the full note or individual sections.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => void onGenerate()} disabled={!!busy || !canGenerate} className="inline-flex items-center gap-2 rounded-lg border border-[#BFDCD8] bg-white px-3.5 py-2.5 text-sm font-medium text-[#0F6F68] hover:bg-[#F4FBFA] disabled:opacity-50">
+            <button onClick={() => void onGenerate()} disabled={!!busy || !canGenerate} className="inline-flex items-center gap-2 rounded-lg border border-[#A9DEE8] bg-white px-3.5 py-2.5 text-sm font-medium text-[#00556B] hover:bg-[#F2FAFB] disabled:opacity-50">
               {busy === 'generate' ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Regenerate
             </button>
-            <button onClick={() => void copy('all', formatFullForAvimark(draft), 'Complete SOAP note')} className="inline-flex items-center gap-2 rounded-lg bg-[#008F83] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#006F68] shadow-sm">
+            <button onClick={() => void copy('all', formatFullForAvimark(draft), 'Complete SOAP note')} className="inline-flex items-center gap-2 rounded-lg bg-[#008DA6] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#00556B] shadow-sm">
               {copied === 'all' ? <Check size={16} /> : <Copy size={16} />} {copied === 'all' ? 'Copied!' : 'Copy SOAP Note'}
             </button>
           </div>
         </div>
-        {copied === 'all' && <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Complete SOAP note copied to clipboard.</div>}
+        {copied === 'all' && <div className="mt-3 rounded-lg border border-[#A9DEE8] bg-[#E6F7FA] px-3 py-2 text-sm text-[#00556B]">Complete SOAP note copied to clipboard.</div>}
       </div>
 
-      <SectionShell section="subjective" title="Subjective" subtitle="History, complaint, and owner-reported context" accent="bg-[#EAF9F7] text-[#008F83]">
+      <SectionShell section="subjective" title="Subjective" subtitle="History, complaint, and owner-reported context" accent="bg-[#E6F7FA] text-[#008DA6]">
         <div className="space-y-3">
           <Field label="Chief complaint"><input className={inputCls} value={s.subjective.chiefComplaint} onChange={e => onSubjective({ chiefComplaint: e.target.value })} placeholder="Primary reason for visit" /></Field>
           <Field label="History / HPI"><textarea className={areaCls} value={s.subjective.history} onChange={e => onSubjective({ history: e.target.value })} placeholder="Duration, progression, appetite/thirst, V/D/C/S, urination/defecation, prior episodes..." /></Field>
@@ -168,9 +168,9 @@ export function SoapTab(props: {
       <SectionShell section="assessment" title="Assessment" subtitle="Problems, differentials, and clinical reasoning" accent="bg-violet-50 text-violet-700">
         <div className="space-y-3">
           {s.assessment.map((a, i) => (
-            <div key={i} className="rounded-xl border border-[#EDF2F7] bg-[#FAFCFE] p-4">
+            <div key={i} className="rounded-xl border border-[#E3EBEF] bg-[#F7FAFB] p-4">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">Problem {i + 1}</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-[#5B6D7E]">Problem {i + 1}</span>
                 {s.assessment.length > 1 && <button type="button" onClick={() => removeAssessment(i)} className="text-sm text-[#DC4545] hover:underline">Remove</button>}
               </div>
               <div className="space-y-3">
@@ -180,16 +180,16 @@ export function SoapTab(props: {
               </div>
             </div>
           ))}
-          <button type="button" onClick={addAssessment} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFE7F0] bg-white px-3 py-2 text-sm font-medium text-[#172B45] hover:bg-[#F5F8FC]">+ Add problem</button>
+          <button type="button" onClick={addAssessment} className="inline-flex items-center gap-1.5 rounded-lg border border-[#D7E3EA] bg-white px-3 py-2 text-sm font-medium text-[#051933] hover:bg-[#F6FAFB]">+ Add problem</button>
         </div>
       </SectionShell>
 
       <SectionShell section="plan" title="Plan" subtitle="Diagnostics, treatment, medications, and follow-up" accent="bg-amber-50 text-amber-800">
         <div className="space-y-3">
           {s.plan.map((p, i) => (
-            <div key={i} className="rounded-xl border border-[#EDF2F7] bg-[#FAFCFE] p-4">
+            <div key={i} className="rounded-xl border border-[#E3EBEF] bg-[#F7FAFB] p-4">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">Plan {i + 1}</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-[#5B6D7E]">Plan {i + 1}</span>
                 {s.plan.length > 1 && <button type="button" onClick={() => removePlan(i)} className="text-sm text-[#DC4545] hover:underline">Remove</button>}
               </div>
               <div className="space-y-3">
@@ -202,7 +202,7 @@ export function SoapTab(props: {
               </div>
             </div>
           ))}
-          <button type="button" onClick={addPlan} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFE7F0] bg-white px-3 py-2 text-sm font-medium text-[#172B45] hover:bg-[#F5F8FC]">+ Add plan item</button>
+          <button type="button" onClick={addPlan} className="inline-flex items-center gap-1.5 rounded-lg border border-[#D7E3EA] bg-white px-3 py-2 text-sm font-medium text-[#051933] hover:bg-[#F6FAFB]">+ Add plan item</button>
           <div className="grid grid-cols-1 gap-3 pt-1">
             <Field label="Client communication"><textarea className={`${inputCls} min-h-[72px]`} value={s.clientCommunication} onChange={e => onSoap({ clientCommunication: e.target.value })} placeholder="What was discussed/agreed with owner; consent/declines." /></Field>
             <Field label="Follow-up summary (for AVImark reminder)"><input className={inputCls} value={s.followUpSummary} onChange={e => onSoap({ followUpSummary: e.target.value })} placeholder="Concise follow-up line" /></Field>
@@ -210,15 +210,15 @@ export function SoapTab(props: {
         </div>
       </SectionShell>
 
-      <div className="rounded-2xl border border-[#DFE7F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4 sm:p-5">
+      <div className="rounded-2xl border border-[#D7E3EA] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h4 className="text-sm font-semibold text-[#172B45]">Visit completion</h4>
-            <p className="mt-1 text-sm text-[#64748B]">{allTransferred ? 'All sections marked transferred. You can mark this visit completed.' : 'Mark each section as transferred after you paste it into AVImark. All four must be confirmed before completing.'}</p>
+            <h4 className="text-sm font-semibold text-[#051933]">Visit completion</h4>
+            <p className="mt-1 text-sm text-[#5B6D7E]">{allTransferred ? 'All sections marked transferred. You can mark this visit completed.' : 'Mark each section as transferred after you paste it into AVImark. All four must be confirmed before completing.'}</p>
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-sm text-[#64748B]">{['S','O','A','P'].filter((_,i)=> [draft.transfer.subjective,draft.transfer.objective,draft.transfer.assessment,draft.transfer.plan][i]).length}/4 transferred</span>
-            <button type="button" onClick={() => void onMarkCompleted()} disabled={!!busy || !allTransferred} className="inline-flex items-center gap-2 rounded-lg bg-[#16A085] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#128C75] disabled:cursor-not-allowed disabled:opacity-50">
+            <span className="text-sm text-[#5B6D7E]">{['S','O','A','P'].filter((_,i)=> [draft.transfer.subjective,draft.transfer.objective,draft.transfer.assessment,draft.transfer.plan][i]).length}/4 transferred</span>
+            <button type="button" onClick={() => void onMarkCompleted()} disabled={!!busy || !allTransferred} className="inline-flex items-center gap-2 rounded-lg bg-[#008DA6] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#00556B] disabled:cursor-not-allowed disabled:opacity-50">
               {draft.status === 'completed' ? 'Completed' : 'Mark visit completed'}
             </button>
           </div>
@@ -242,9 +242,11 @@ function statusTone(status: Visit['status']): string {
   switch (status) {
     case 'draft': return 'bg-slate-100 text-slate-700 ring-slate-200';
     case 'transcribed': return 'bg-amber-50 text-amber-800 ring-amber-200';
-    case 'soap_ready': return 'bg-[#EAF9F7] text-[#0F6F68] ring-[#BFE7E2]';
-    case 'entered': return 'bg-emerald-50 text-emerald-800 ring-emerald-200';
-    case 'completed': return 'bg-emerald-100 text-emerald-900 ring-emerald-300';
+    case 'soap_ready': return 'bg-[#E6F7FA] text-[#00556B] ring-[#A9DEE8]';
+    case 'entered': return 'bg-[#E6F7FA] text-[#00556B] ring-[#A9DEE8]';
+    case 'completed': return 'bg-[#D6F3F7] text-[#00556B] ring-[#7CCEDD]';
     default: return 'bg-slate-100 text-slate-700 ring-slate-200';
   }
 }
+
+
