@@ -13,8 +13,8 @@ import { SoapTab, Field } from './components/SoapTab';
 type Page = 'new' | 'history' | 'settings';
 type VisitStep = 1 | 2; // 1 record, 2 review/copy
 
-const inputCls = 'w-full rounded-[10px] border border-[#DFE7F0] bg-white px-3.5 py-2.5 text-sm text-[#172B45] outline-none transition placeholder:text-[#94A3B8] focus:border-[#008F83] focus:ring-4 focus:ring-[#008F83]/10';
-const cardCls = 'rounded-2xl border border-[#DFE7F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]';
+const inputCls = 'w-full rounded-[10px] border border-[#D7E3EA] bg-white px-3.5 py-2.5 text-sm text-[#051933] outline-none transition placeholder:text-[#7A8C9D] focus:border-[#00E5FF] focus:ring-4 focus:ring-[#00E5FF]/20';
+const cardCls = 'rounded-2xl border border-[#D7E3EA] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]';
 
 export default function App() {
   const [config, setConfig] = useState<ConfigResponse | null>(null);
@@ -234,48 +234,48 @@ export default function App() {
   const copyStepReady = !!draft && (draft.status === 'soap_ready' || draft.status === 'entered' || draft.status === 'completed' || hasAnySoapContent(draft.soap));
 
   return (
-    <div className="min-h-screen bg-[#F5F8FC] text-[#172B45]">
+    <div className="min-h-screen bg-[#F6FAFB] text-[#051933]">
       {/* Mobile header */}
-      <header className="sticky top-0 z-40 border-b border-[#DFE7F0] bg-white/95 backdrop-blur xl:hidden">
+      <header className="sticky top-0 z-40 border-b border-[#D7E3EA] bg-white/95 backdrop-blur xl:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-9 w-9 rounded-xl bg-white ring-1 ring-[#DCEAE8] shadow-sm shrink-0 overflow-hidden flex items-center justify-center"><img src="/icon.svg" alt="AUDORA logo" className="h-9 w-9" /></div>
+            <img src="/icon.svg" alt="AUDORA logo" className="h-9 w-9 shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-[15px] font-semibold tracking-tight text-[#172B45]">AUDORA</h1>
+                <h1 className="text-[15px] font-semibold tracking-tight text-[#051933]">AUDORA</h1>
                 {page === 'new' && draft && <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusTone(draft.status)}`}>{statusLabel(draft.status)}</span>}
               </div>
-              <p className="text-[11px] text-[#64748B] truncate">Listen. Understand. Document.</p>
+              <p className="text-[11px] text-[#5B6D7E] truncate">Listen. Understand. Document.</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             {page === 'new' && draft ? (
               <>
-                <button onClick={() => { void flushSave(); showNotice('ok','Saved.'); }} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DFE7F0] bg-white text-[#64748B] hover:bg-[#F5F8FC]" aria-label="Save"><Save size={16} /></button>
+                <button onClick={() => { void flushSave(); showNotice('ok','Saved.'); }} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D7E3EA] bg-white text-[#5B6D7E] hover:bg-[#F6FAFB]" aria-label="Save"><Save size={16} /></button>
                 <button onClick={() => void deleteVisit(draft.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#F1CACA] bg-white text-[#DC4545] hover:bg-[#FFF7F7]" aria-label="Delete"><Trash2 size={16} /></button>
               </>
             ) : page !== 'new' ? (
-              <button onClick={() => void navTo('new')} className="inline-flex items-center gap-1.5 rounded-lg bg-[#008F83] px-3 py-2 text-sm font-semibold text-white"><Plus size={15}/>New</button>
+              <button onClick={() => void navTo('new')} className="inline-flex items-center gap-1.5 rounded-lg bg-[#008DA6] px-3 py-2 text-sm font-semibold text-white"><Plus size={15}/>New</button>
             ) : null}
-            <button onClick={() => setMobileMenuOpen(v=>!v)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DFE7F0] bg-white text-[#64748B] hover:bg-[#F5F8FC]" aria-label="Menu"><Menu size={18} /></button>
+            <button onClick={() => setMobileMenuOpen(v=>!v)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D7E3EA] bg-white text-[#5B6D7E] hover:bg-[#F6FAFB]" aria-label="Menu"><Menu size={18} /></button>
           </div>
         </div>
         {mobileMenuOpen && (
-          <div className="border-t border-[#DFE7F0] bg-white px-4 py-3 space-y-1">
-            <button onClick={() => { void navTo('new'); if (!draft) void startNewVisit(); }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${page==='new'?'bg-[#EAF9F7] text-[#006F68]':'text-[#172B45] hover:bg-[#F5F8FC]'}`}><FileText size={16}/>New Visit</button>
-            <button onClick={() => void navTo('history')} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${page==='history'?'bg-[#EAF9F7] text-[#006F68]':'text-[#172B45] hover:bg-[#F5F8FC]'}`}><History size={16}/>History</button>
-            <button onClick={() => void navTo('settings')} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${page==='settings'?'bg-[#EAF9F7] text-[#006F68]':'text-[#172B45] hover:bg-[#F5F8FC]'}`}><Settings2 size={16}/>Settings</button>
+          <div className="border-t border-[#D7E3EA] bg-white px-4 py-3 space-y-1">
+            <button onClick={() => { void navTo('new'); if (!draft) void startNewVisit(); }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${page==='new'?'bg-[#E6F7FA] text-[#00556B]':'text-[#051933] hover:bg-[#F6FAFB]'}`}><FileText size={16}/>New Visit</button>
+            <button onClick={() => void navTo('history')} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${page==='history'?'bg-[#E6F7FA] text-[#00556B]':'text-[#051933] hover:bg-[#F6FAFB]'}`}><History size={16}/>History</button>
+            <button onClick={() => void navTo('settings')} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${page==='settings'?'bg-[#E6F7FA] text-[#00556B]':'text-[#051933] hover:bg-[#F6FAFB]'}`}><Settings2 size={16}/>Settings</button>
           </div>
         )}
       </header>
 
       <div className="xl:flex xl:min-h-screen">
         {/* Desktop sidebar */}
-        <aside className="hidden xl:flex xl:w-[120px] xl:shrink-0 xl:flex-col xl:border-r xl:border-[#DFE7F0] xl:bg-white">
-          <div className="px-4 py-5 border-b border-[#DFE7F0]">
-            <div className="h-11 w-11 rounded-xl bg-white ring-1 ring-[#DCEAE8] shadow-sm mx-auto overflow-hidden flex items-center justify-center"><img src="/icon.svg" alt="AUDORA logo" className="h-11 w-11" /></div>
-            <div className="mt-2 text-center text-sm font-semibold tracking-[0.04em] text-[#172B45]">AUDORA</div>
-            <div className="mt-1 text-center text-[10px] leading-relaxed text-[#64748B]">Listen. Understand. Document.</div>
+        <aside className="hidden xl:flex xl:w-[120px] xl:shrink-0 xl:flex-col xl:border-r xl:border-[#D7E3EA] xl:bg-white">
+          <div className="px-4 py-5 border-b border-[#D7E3EA]">
+            <img src="/icon.svg" alt="AUDORA logo" className="mx-auto h-11 w-11" />
+            <div className="mt-2 text-center text-sm font-semibold tracking-[0.04em] text-[#051933]">AUDORA</div>
+            <div className="mt-1 text-center text-[10px] leading-relaxed text-[#5B6D7E]">Listen. Understand. Document.</div>
           </div>
           <nav className="flex-1 px-2 py-4 space-y-1">
             {[
@@ -284,7 +284,7 @@ export default function App() {
               { id: 'settings' as Page, label: 'Settings', icon: <Settings2 size={18} /> },
             ].map(item => (
               <button key={item.id} onClick={() => { void navTo(item.id); if (item.id==='new' && !draft) void startNewVisit(); }}
-                className={`flex w-full flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-[11px] font-medium transition-colors ${page===item.id ? 'bg-[#EAF9F7] text-[#006F68] ring-1 ring-inset ring-[#BFE7E2]' : 'text-[#64748B] hover:bg-[#F5F8FC] hover:text-[#172B45]'}`}>
+                className={`flex w-full flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-[11px] font-medium transition-colors ${page===item.id ? 'bg-[#E6F7FA] text-[#00556B] ring-1 ring-inset ring-[#A9DEE8]' : 'text-[#5B6D7E] hover:bg-[#F6FAFB] hover:text-[#051933]'}`}>
                 {item.icon}<span>{item.label}</span>
               </button>
             ))}
@@ -293,45 +293,45 @@ export default function App() {
 
         <div className="min-w-0 flex-1">
           {/* Desktop header */}
-          <div className="hidden xl:block border-b border-[#DFE7F0] bg-white/90 backdrop-blur sticky top-0 z-30">
+          <div className="hidden xl:block border-b border-[#D7E3EA] bg-white/90 backdrop-blur sticky top-0 z-30">
             <div className="mx-auto max-w-[1600px] px-8 py-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
                 {page === 'new' ? (
                   <>
                     <div>
                       <div className="flex items-center gap-3">
-                        <h2 className="text-xl font-semibold tracking-tight text-[#172B45]">New Visit</h2>
+                        <h2 className="text-xl font-semibold tracking-tight text-[#051933]">New Visit</h2>
                         {draft && <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${statusTone(draft.status)}`}>{statusLabel(draft.status)}</span>}
-                        {draft && <span className="text-xs text-[#64748B]">{saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'All changes saved' : saveState === 'error' ? 'Save failed' : ''}</span>}
+                        {draft && <span className="text-xs text-[#5B6D7E]">{saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'All changes saved' : saveState === 'error' ? 'Save failed' : ''}</span>}
                       </div>
-                      <p className="mt-0.5 text-sm text-[#64748B]">Record the consult, review the SOAP note, then copy to AVImark.</p>
+                      <p className="mt-0.5 text-sm text-[#5B6D7E]">Record the consult, review the SOAP note, then copy to AVImark.</p>
                     </div>
                   </>
                 ) : page === 'history' ? (
-                  <div><h2 className="text-xl font-semibold tracking-tight text-[#172B45]">Visit history</h2><p className="mt-0.5 text-sm text-[#64748B]">Reopen a visit to review audio, notes, SOAP, and transfer status.</p></div>
+                  <div><h2 className="text-xl font-semibold tracking-tight text-[#051933]">Visit history</h2><p className="mt-0.5 text-sm text-[#5B6D7E]">Reopen a visit to review audio, notes, SOAP, and transfer status.</p></div>
                 ) : (
-                  <div><h2 className="text-xl font-semibold tracking-tight text-[#172B45]">Settings</h2><p className="mt-0.5 text-sm text-[#64748B]">Configuration for this AUDORA instance.</p></div>
+                  <div><h2 className="text-xl font-semibold tracking-tight text-[#051933]">Settings</h2><p className="mt-0.5 text-sm text-[#5B6D7E]">Configuration for this AUDORA instance.</p></div>
                 )}
               </div>
               <div className="flex items-center gap-2">
                 {page === 'new' && draft && (
                   <>
-                    <button onClick={() => { void flushSave(); showNotice('ok','Saved.'); }} className="inline-flex items-center gap-2 rounded-lg border border-[#DFE7F0] bg-white px-3.5 py-2 text-sm font-medium text-[#172B45] hover:bg-[#F5F8FC]"><Save size={15}/>Save</button>
+                    <button onClick={() => { void flushSave(); showNotice('ok','Saved.'); }} className="inline-flex items-center gap-2 rounded-lg border border-[#D7E3EA] bg-white px-3.5 py-2 text-sm font-medium text-[#051933] hover:bg-[#F6FAFB]"><Save size={15}/>Save</button>
                     <button onClick={() => void deleteVisit(draft.id)} className="inline-flex items-center gap-2 rounded-lg border border-[#F1CACA] bg-white px-3.5 py-2 text-sm font-medium text-[#DC4545] hover:bg-[#FFF7F7]"><Trash2 size={15}/>Delete</button>
                   </>
                 )}
-                {page === 'history' && <button onClick={() => void startNewVisit()} className="inline-flex items-center gap-2 rounded-lg bg-[#008F83] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#006F68]"><Plus size={15}/>New visit</button>}
+                {page === 'history' && <button onClick={() => void startNewVisit()} className="inline-flex items-center gap-2 rounded-lg bg-[#008DA6] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#00556B]"><Plus size={15}/>New visit</button>}
               </div>
             </div>
             {page === 'new' && draft && (
               <div className="mx-auto max-w-[1600px] px-8 pb-4">
                 <div className="flex items-center gap-2">
                   <StepPill n={1} label="Record Visit" active={visitStep===1} done={visitStep>1} onClick={() => setVisitStep(1)} />
-                  <div className="h-px w-8 bg-[#D7E2EC]" />
+                  <div className="h-px w-8 bg-[#C9D9E3]" />
                   <StepPill n={2} label="Review SOAP" active={visitStep===2} done={false} onClick={() => setVisitStep(2)} />
-                  <div className="h-px w-8 bg-[#D7E2EC]" />
+                  <div className="h-px w-8 bg-[#C9D9E3]" />
                   <StepPill n={3} label="Copy to AVImark" active={false} done={copyStepReady && visitStep===2} onClick={() => { if (visitStep!==2) setVisitStep(2); }} />
-                  <span className="ml-auto text-xs text-[#64748B]">{visitStep===1 ? 'Record, add notes, then generate.' : 'Review, edit, copy, and confirm transfer.'}</span>
+                  <span className="ml-auto text-xs text-[#5B6D7E]">{visitStep===1 ? 'Record, add notes, then generate.' : 'Review, edit, copy, and confirm transfer.'}</span>
                 </div>
               </div>
             )}
@@ -339,7 +339,7 @@ export default function App() {
 
           <main className="mx-auto max-w-[1600px] px-4 py-4 sm:px-6 xl:px-8 xl:py-6">
             {notice && (
-              <div className={`mb-4 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${notice.kind==='err' ? 'border-red-200 bg-red-50 text-red-800' : notice.kind==='warn' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+              <div className={`mb-4 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${notice.kind==='err' ? 'border-red-200 bg-red-50 text-red-800' : notice.kind==='warn' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-[#A9DEE8] bg-[#E6F7FA] text-[#00556B]'}`}>
                 {notice.kind === 'err' ? <AlertCircle size={16} className="mt-0.5 shrink-0" /> : <Check size={16} className="mt-0.5 shrink-0" />}
                 <div className="flex-1">{notice.text}</div>
                 <button onClick={() => setNotice(null)} className="text-current/70 hover:text-current" aria-label="Dismiss"><X size={16} /></button>
@@ -347,7 +347,7 @@ export default function App() {
             )}
 
             {busy && busy !== 'generate' && !busy.startsWith('regen-') && busy !== 'Saving recording…' && (
-              <div className="mb-4 flex items-center gap-2 rounded-xl border border-[#D7EDEA] bg-[#F4FBFA] px-4 py-3 text-sm text-[#0F6F68]"><Loader2 size={16} className="animate-spin" />{busy}</div>
+              <div className="mb-4 flex items-center gap-2 rounded-xl border border-[#CFE5EA] bg-[#F2FAFB] px-4 py-3 text-sm text-[#00556B]"><Loader2 size={16} className="animate-spin" />{busy}</div>
             )}
 
             {page === 'settings' && <SettingsPage config={config} />}
@@ -358,12 +358,12 @@ export default function App() {
 
             {page === 'new' && !draft && (
               <div className={`${cardCls} mx-auto max-w-lg px-8 py-12 text-center`}>
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EAF9F7] text-[#008F83]"><AudioLines size={28} /></div>
-                <h2 className="text-lg font-semibold text-[#172B45]">Start a new visit</h2>
-                <p className="mt-2 text-sm text-[#64748B]">Record the consult, generate a structured SOAP note, and copy it into AVImark.</p>
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F7FA] text-[#008DA6]"><AudioLines size={28} /></div>
+                <h2 className="text-lg font-semibold text-[#051933]">Start a new visit</h2>
+                <p className="mt-2 text-sm text-[#5B6D7E]">Record the consult, generate a structured SOAP note, and copy it into AVImark.</p>
                 <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-                  <button onClick={() => void startNewVisit()} className="inline-flex items-center gap-2 rounded-lg bg-[#008F83] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#006F68]"><Plus size={16} /> New visit</button>
-                  <button onClick={() => void loadDemo()} className="inline-flex items-center gap-2 rounded-lg border border-[#DFE7F0] bg-white px-4 py-2.5 text-sm font-medium text-[#172B45] hover:bg-[#F5F8FC]">Load demo</button>
+                  <button onClick={() => void startNewVisit()} className="inline-flex items-center gap-2 rounded-lg bg-[#008DA6] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#00556B]"><Plus size={16} /> New visit</button>
+                  <button onClick={() => void loadDemo()} className="inline-flex items-center gap-2 rounded-lg border border-[#D7E3EA] bg-white px-4 py-2.5 text-sm font-medium text-[#051933] hover:bg-[#F6FAFB]">Load demo</button>
                 </div>
               </div>
             )}
@@ -375,9 +375,9 @@ export default function App() {
                     <div className="hidden xl:grid xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.45fr)] xl:gap-5 items-start">
                       <div className="space-y-5">
                         <section className={cardCls}>
-                          <div className="px-5 py-4 border-b border-[#EDF2F7]">
-                            <h3 className="text-base font-semibold text-[#172B45]">Patient &amp; Visit</h3>
-                            <p className="mt-1 text-sm text-[#64748B]">AVImark Patient ID is required before recording or generating SOAP.</p>
+                          <div className="px-5 py-4 border-b border-[#E3EBEF]">
+                            <h3 className="text-base font-semibold text-[#051933]">Patient &amp; Visit</h3>
+                            <p className="mt-1 text-sm text-[#5B6D7E]">AVImark Patient ID is required before recording or generating SOAP.</p>
                           </div>
                           <div className="p-5 space-y-4">
                             <Field label="Patient ID / Reference *" required>
@@ -394,8 +394,8 @@ export default function App() {
                               <Field label="Sex"><select className={inputCls} value={draft.meta.sex} onChange={e=>updateMeta({sex:e.target.value})}><option value="">—</option>{SEX_OPTIONS.map(s=><option key={s} value={s}>{s}</option>)}</select></Field>
                               <Field label="Visit date"><input type="date" className={inputCls} value={draft.meta.visitDate} onChange={e=>updateMeta({visitDate:e.target.value})} /></Field>
                             </div>
-                            <details className="rounded-xl border border-[#EDF2F7] bg-[#FAFCFE] px-4 py-3">
-                              <summary className="cursor-pointer text-sm font-medium text-[#64748B] hover:text-[#172B45]">More visit details</summary>
+                            <details className="rounded-xl border border-[#E3EBEF] bg-[#F7FAFB] px-4 py-3">
+                              <summary className="cursor-pointer text-sm font-medium text-[#5B6D7E] hover:text-[#051933]">More visit details</summary>
                               <div className="mt-3 grid grid-cols-2 gap-3">
                                 <Field label="Breed"><input className={inputCls} value={draft.meta.breed} onChange={e=>updateMeta({breed:e.target.value})} placeholder="Breed" /></Field>
                                 <Field label="Age"><input className={inputCls} value={draft.meta.age} onChange={e=>updateMeta({age:e.target.value})} placeholder="Age" /></Field>
@@ -414,15 +414,15 @@ export default function App() {
                         <section className={cardCls}>
                           <button type="button" onClick={()=>setClinicalNotesOpen(v=>!v)} className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left">
                             <div>
-                              <h3 className="text-base font-semibold text-[#172B45]">Additional Clinical Notes</h3>
-                              <p className="mt-1 text-sm text-[#64748B]">Optional. Add vitals, exam findings, or context for SOAP generation.</p>
+                              <h3 className="text-base font-semibold text-[#051933]">Additional Clinical Notes</h3>
+                              <p className="mt-1 text-sm text-[#5B6D7E]">Optional. Add vitals, exam findings, or context for SOAP generation.</p>
                             </div>
-                            <span className="text-[#64748B]">{clinicalNotesOpen ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}</span>
+                            <span className="text-[#5B6D7E]">{clinicalNotesOpen ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}</span>
                           </button>
                           {clinicalNotesOpen && (
                             <div className="px-5 pb-5">
                               <textarea className={`${inputCls} min-h-[180px] leading-relaxed`} value={(draft as any).notes || ''} onChange={e=>updateDraft({ notes: e.target.value } as any)} placeholder="Optional: vitals, exam findings, treatments given, client requests, reminders for the note..." />
-                              <p className="mt-2 text-xs text-[#64748B]">These notes are included in SOAP generation but are not the audio transcript.</p>
+                              <p className="mt-2 text-xs text-[#5B6D7E]">These notes are included in SOAP generation but are not the audio transcript.</p>
                             </div>
                           )}
                         </section>
@@ -430,13 +430,13 @@ export default function App() {
 
                       <div className="space-y-5">
                         <section className={cardCls}>
-                          <div className="px-5 py-4 border-b border-[#EDF2F7] flex items-start justify-between gap-4">
+                          <div className="px-5 py-4 border-b border-[#E3EBEF] flex items-start justify-between gap-4">
                             <div>
-                              <h3 className="text-base font-semibold text-[#172B45]">Consultation Recording</h3>
-                              <p className="mt-1 text-sm text-[#64748B]">Record the visit or upload an audio file. Transcript generation uses the saved recording.</p>
+                              <h3 className="text-base font-semibold text-[#051933]">Consultation Recording</h3>
+                              <p className="mt-1 text-sm text-[#5B6D7E]">Record the visit or upload an audio file. Transcript generation uses the saved recording.</p>
                             </div>
-                            <div className="text-xs text-[#64748B] text-right">
-                              <div className="font-medium text-[#172B45]">{draft.audioFile ? 'Audio attached' : 'No audio yet'}</div>
+                            <div className="text-xs text-[#5B6D7E] text-right">
+                              <div className="font-medium text-[#051933]">{draft.audioFile ? 'Audio attached' : 'No audio yet'}</div>
                               <div>{draft.audioDurationSec ? formatDuration(draft.audioDurationSec) : 'Ready when you are'}</div>
                             </div>
                           </div>
@@ -453,25 +453,25 @@ export default function App() {
                         </section>
 
                         <section className={cardCls}>
-                          <div className="px-5 py-4 border-b border-[#EDF2F7] flex items-center justify-between gap-3 flex-wrap">
+                          <div className="px-5 py-4 border-b border-[#E3EBEF] flex items-center justify-between gap-3 flex-wrap">
                             <div>
                               <div className="flex items-center gap-2">
-                                <h3 className="text-base font-semibold text-[#172B45]">Transcript</h3>
-                                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${draft.transcript?.trim() ? 'bg-[#EAF9F7] text-[#0F6F68] ring-[#BFE7E2]' : 'bg-slate-50 text-slate-600 ring-slate-200'}`}>{draft.transcript?.trim() ? 'Transcript ready' : 'Awaiting transcript'}</span>
+                                <h3 className="text-base font-semibold text-[#051933]">Transcript</h3>
+                                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${draft.transcript?.trim() ? 'bg-[#E6F7FA] text-[#00556B] ring-[#A9DEE8]' : 'bg-slate-50 text-slate-600 ring-slate-200'}`}>{draft.transcript?.trim() ? 'Transcript ready' : 'Awaiting transcript'}</span>
                               </div>
-                              <p className="mt-1 text-sm text-[#64748B]">Review the transcript before SOAP generation. You can also type or paste manually.</p>
+                              <p className="mt-1 text-sm text-[#5B6D7E]">Review the transcript before SOAP generation. You can also type or paste manually.</p>
                             </div>
-                            <button type="button" onClick={()=>setManualTranscriptMode(v=>!v)} className="inline-flex items-center gap-2 rounded-lg border border-[#DFE7F0] bg-white px-3 py-2 text-sm font-medium text-[#172B45] hover:bg-[#F5F8FC]">{manualTranscriptMode ? 'Hide editor' : (draft.transcript?.trim() ? 'Edit transcript' : 'Manual entry')}</button>
+                            <button type="button" onClick={()=>setManualTranscriptMode(v=>!v)} className="inline-flex items-center gap-2 rounded-lg border border-[#D7E3EA] bg-white px-3 py-2 text-sm font-medium text-[#051933] hover:bg-[#F6FAFB]">{manualTranscriptMode ? 'Hide editor' : (draft.transcript?.trim() ? 'Edit transcript' : 'Manual entry')}</button>
                           </div>
                           <div className="p-5">
                             {manualTranscriptMode ? (
                               <textarea className={`${inputCls} min-h-[220px] leading-relaxed`} value={draft.transcript} onChange={e=>updateDraft({ transcript: e.target.value })} placeholder="Paste or type the consultation transcript here..." />
                             ) : (
-                              <div className="rounded-xl border border-[#EDF2F7] bg-[#FAFCFE] px-4 py-3 min-h-[140px]">
+                              <div className="rounded-xl border border-[#E3EBEF] bg-[#F7FAFB] px-4 py-3 min-h-[140px]">
                                 {draft.transcript?.trim() ? (
-                                  <p className="text-sm leading-relaxed text-[#334155] whitespace-pre-wrap">{draft.transcript}</p>
+                                  <p className="text-sm leading-relaxed text-[#243B53] whitespace-pre-wrap">{draft.transcript}</p>
                                 ) : (
-                                  <p className="text-sm text-[#64748B]">No transcript yet. Save a recording and generate SOAP, or use manual entry.</p>
+                                  <p className="text-sm text-[#5B6D7E]">No transcript yet. Save a recording and generate SOAP, or use manual entry.</p>
                                 )}
                               </div>
                             )}
@@ -479,8 +479,8 @@ export default function App() {
                         </section>
 
                         <div className="flex items-center justify-between gap-3 pt-1">
-                          <p className="text-sm text-[#64748B]">{!hasPatientId ? 'Enter Patient ID to enable generation.' : !hasSource ? 'Add a recording, transcript, or clinical notes to generate SOAP.' : 'Ready to generate your SOAP note.'}</p>
-                          <button onClick={() => void handleGenerate()} disabled={!!busy || !canGenerate} className="inline-flex items-center gap-2 rounded-lg bg-[#008F83] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#006F68] disabled:cursor-not-allowed disabled:opacity-50">
+                          <p className="text-sm text-[#5B6D7E]">{!hasPatientId ? 'Enter Patient ID to enable generation.' : !hasSource ? 'Add a recording, transcript, or clinical notes to generate SOAP.' : 'Ready to generate your SOAP note.'}</p>
+                          <button onClick={() => void handleGenerate()} disabled={!!busy || !canGenerate} className="inline-flex items-center gap-2 rounded-lg bg-[#008DA6] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#00556B] disabled:cursor-not-allowed disabled:opacity-50">
                             {busy === 'generate' ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />} Generate SOAP
                           </button>
                         </div>
@@ -493,12 +493,12 @@ export default function App() {
                         <div className="p-4 space-y-3">
                           <div className="flex items-center justify-between gap-3">
                             <div>
-                              <h3 className="text-sm font-semibold text-[#172B45]">Patient ID / Reference <span className="text-[#DC4545]">*</span></h3>
-                              <p className="mt-0.5 text-xs text-[#64748B]">Required before recording or generating SOAP.</p>
+                              <h3 className="text-sm font-semibold text-[#051933]">Patient ID / Reference <span className="text-[#DC4545]">*</span></h3>
+                              <p className="mt-0.5 text-xs text-[#5B6D7E]">Required before recording or generating SOAP.</p>
                             </div>
                           </div>
                           <input className={`${inputCls} ${!draft.meta.avimarkPatientId.trim() ? 'border-amber-300 bg-amber-50/40' : ''}`} value={draft.meta.avimarkPatientId} onChange={e => updateMeta({ avimarkPatientId: e.target.value })} placeholder="Enter AVImark Patient ID" />
-                          <button type="button" onClick={()=>setPatientDetailsOpen(v=>!v)} className="inline-flex items-center gap-1.5 text-sm font-medium text-[#008F83]">
+                          <button type="button" onClick={()=>setPatientDetailsOpen(v=>!v)} className="inline-flex items-center gap-1.5 text-sm font-medium text-[#008DA6]">
                             {patientDetailsOpen ? <ChevronUp size={15}/> : <ChevronDown size={15}/>} {patientDetailsOpen ? 'Hide patient details' : 'Add patient details (optional)'}
                           </button>
                           {patientDetailsOpen && (
@@ -513,8 +513,8 @@ export default function App() {
 
                       <section className={`${cardCls} p-4`}>
                         <div className="text-center mb-4">
-                          <h3 className="text-base font-semibold text-[#172B45]">Consultation Recording</h3>
-                          <p className="mt-1 text-sm text-[#64748B]">Capture the visit audio. You can also upload a file.</p>
+                          <h3 className="text-base font-semibold text-[#051933]">Consultation Recording</h3>
+                          <p className="mt-1 text-sm text-[#5B6D7E]">Capture the visit audio. You can also upload a file.</p>
                         </div>
                         <Recorder
                           existingAudioUrl={draft.audioFile ? api.audioUrl(draft.id) : null}
@@ -530,10 +530,10 @@ export default function App() {
                       <section className={cardCls}>
                         <button type="button" onClick={()=>setClinicalNotesOpen(v=>!v)} className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left">
                           <div>
-                            <h3 className="text-sm font-semibold text-[#172B45]">Clinical Notes</h3>
-                            <p className="mt-0.5 text-xs text-[#64748B]">Optional context for SOAP generation</p>
+                            <h3 className="text-sm font-semibold text-[#051933]">Clinical Notes</h3>
+                            <p className="mt-0.5 text-xs text-[#5B6D7E]">Optional context for SOAP generation</p>
                           </div>
-                          <span className="text-[#64748B]">{clinicalNotesOpen ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}</span>
+                          <span className="text-[#5B6D7E]">{clinicalNotesOpen ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}</span>
                         </button>
                         {clinicalNotesOpen && (
                           <div className="px-4 pb-4">
@@ -543,31 +543,31 @@ export default function App() {
                       </section>
 
                       <section className={cardCls}>
-                        <div className="px-4 py-3.5 border-b border-[#EDF2F7] flex items-center justify-between gap-3">
+                        <div className="px-4 py-3.5 border-b border-[#E3EBEF] flex items-center justify-between gap-3">
                           <div>
                             <div className="flex items-center gap-2">
-                              <h3 className="text-sm font-semibold text-[#172B45]">Transcript</h3>
-                              <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${draft.transcript?.trim() ? 'bg-[#EAF9F7] text-[#0F6F68] ring-[#BFE7E2]' : 'bg-slate-50 text-slate-600 ring-slate-200'}`}>{draft.transcript?.trim() ? 'Ready' : 'None'}</span>
+                              <h3 className="text-sm font-semibold text-[#051933]">Transcript</h3>
+                              <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${draft.transcript?.trim() ? 'bg-[#E6F7FA] text-[#00556B] ring-[#A9DEE8]' : 'bg-slate-50 text-slate-600 ring-slate-200'}`}>{draft.transcript?.trim() ? 'Ready' : 'None'}</span>
                             </div>
-                            <p className="mt-0.5 text-xs text-[#64748B]">Preview or expand to review/edit.</p>
+                            <p className="mt-0.5 text-xs text-[#5B6D7E]">Preview or expand to review/edit.</p>
                           </div>
-                          <button type="button" onClick={()=>{ setTranscriptExpanded(v=>!v); if(!transcriptExpanded) setManualTranscriptMode(true); }} className="text-sm font-medium text-[#008F83]">{transcriptExpanded ? 'Collapse' : 'Expand'}</button>
+                          <button type="button" onClick={()=>{ setTranscriptExpanded(v=>!v); if(!transcriptExpanded) setManualTranscriptMode(true); }} className="text-sm font-medium text-[#008DA6]">{transcriptExpanded ? 'Collapse' : 'Expand'}</button>
                         </div>
                         <div className="p-4">
                           {!transcriptExpanded ? (
-                            <div className="text-sm text-[#64748B] leading-relaxed">
+                            <div className="text-sm text-[#5B6D7E] leading-relaxed">
                               {draft.transcript?.trim() ? <p className="line-clamp-3 whitespace-pre-wrap">{draft.transcript}</p> : <p>No transcript yet. Recording/upload can be transcribed, or enter manually.</p>}
                             </div>
                           ) : (
                             <div className="space-y-2">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs text-[#64748B]">Manual transcript entry / review</span>
-                                <button type="button" onClick={()=>setManualTranscriptMode(v=>!v)} className="text-xs font-medium text-[#008F83]">{manualTranscriptMode ? 'Preview' : 'Edit'}</button>
+                                <span className="text-xs text-[#5B6D7E]">Manual transcript entry / review</span>
+                                <button type="button" onClick={()=>setManualTranscriptMode(v=>!v)} className="text-xs font-medium text-[#008DA6]">{manualTranscriptMode ? 'Preview' : 'Edit'}</button>
                               </div>
                               {manualTranscriptMode ? (
                                 <textarea className={`${inputCls} min-h-[180px] leading-relaxed`} value={draft.transcript} onChange={e=>updateDraft({ transcript: e.target.value })} placeholder="Paste or type transcript..." />
                               ) : (
-                                <div className="rounded-xl border border-[#EDF2F7] bg-[#FAFCFE] px-3 py-3 text-sm text-[#334155] whitespace-pre-wrap min-h-[100px]">{draft.transcript?.trim() || 'No transcript yet.'}</div>
+                                <div className="rounded-xl border border-[#E3EBEF] bg-[#F7FAFB] px-3 py-3 text-sm text-[#243B53] whitespace-pre-wrap min-h-[100px]">{draft.transcript?.trim() || 'No transcript yet.'}</div>
                               )}
                             </div>
                           )}
@@ -577,9 +577,9 @@ export default function App() {
                       <div className="sticky bottom-3 z-10 pt-1">
                         <div className={`${cardCls} p-3 flex items-center gap-3`}>
                           <div className="min-w-0 flex-1">
-                            <div className="text-xs text-[#64748B] truncate">{!hasPatientId ? 'Patient ID required' : !hasSource ? 'Add recording, transcript, or notes' : 'Ready to generate'}</div>
+                            <div className="text-xs text-[#5B6D7E] truncate">{!hasPatientId ? 'Patient ID required' : !hasSource ? 'Add recording, transcript, or notes' : 'Ready to generate'}</div>
                           </div>
-                          <button onClick={() => void handleGenerate()} disabled={!!busy || !canGenerate} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#008F83] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#006F68] disabled:cursor-not-allowed disabled:opacity-50 min-w-[150px]">
+                          <button onClick={() => void handleGenerate()} disabled={!!busy || !canGenerate} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#008DA6] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#00556B] disabled:cursor-not-allowed disabled:opacity-50 min-w-[150px]">
                             {busy === 'generate' ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />} Generate SOAP
                           </button>
                         </div>
@@ -592,12 +592,12 @@ export default function App() {
                     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.5fr)] gap-5 items-start">
                       <div className="space-y-5">
                         <section className={cardCls}>
-                          <div className="px-5 py-4 border-b border-[#EDF2F7] flex items-center justify-between gap-3">
+                          <div className="px-5 py-4 border-b border-[#E3EBEF] flex items-center justify-between gap-3">
                             <div>
-                              <h3 className="text-base font-semibold text-[#172B45]">Patient summary</h3>
-                              <p className="mt-1 text-sm text-[#64748B]">Reference details for this visit.</p>
+                              <h3 className="text-base font-semibold text-[#051933]">Patient summary</h3>
+                              <p className="mt-1 text-sm text-[#5B6D7E]">Reference details for this visit.</p>
                             </div>
-                            <button onClick={() => setVisitStep(1)} className="text-sm font-medium text-[#008F83] hover:text-[#006F68]">Edit visit</button>
+                            <button onClick={() => setVisitStep(1)} className="text-sm font-medium text-[#008DA6] hover:text-[#00556B]">Edit visit</button>
                           </div>
                           <div className="p-5 space-y-3 text-sm">
                             <SummaryRow label="Patient ID" value={draft.meta.avimarkPatientId || '—'} />
@@ -607,51 +607,51 @@ export default function App() {
                             <SummaryRow label="Visit date" value={draft.meta.visitDate ? formatDateOnly(draft.meta.visitDate) : '—'} />
                             <div className="pt-2 flex flex-wrap gap-2">
                               <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${statusTone(draft.status)}`}>{statusLabel(draft.status)}</span>
-                              <span className="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium bg-[#F5F8FC] text-[#64748B] ring-1 ring-inset ring-[#DFE7F0]">{draft.audioFile ? `Audio ${draft.audioDurationSec ? formatDuration(draft.audioDurationSec) : 'attached'}` : 'No audio'}</span>
+                              <span className="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium bg-[#F6FAFB] text-[#5B6D7E] ring-1 ring-inset ring-[#D7E3EA]">{draft.audioFile ? `Audio ${draft.audioDurationSec ? formatDuration(draft.audioDurationSec) : 'attached'}` : 'No audio'}</span>
                             </div>
                           </div>
                         </section>
 
                         <section className={cardCls}>
-                          <div className="px-5 py-4 border-b border-[#EDF2F7]">
-                            <h3 className="text-base font-semibold text-[#172B45]">Consultation audio</h3>
-                            <p className="mt-1 text-sm text-[#64748B]">Original recording for reference.</p>
+                          <div className="px-5 py-4 border-b border-[#E3EBEF]">
+                            <h3 className="text-base font-semibold text-[#051933]">Consultation audio</h3>
+                            <p className="mt-1 text-sm text-[#5B6D7E]">Original recording for reference.</p>
                           </div>
                           <div className="p-5">
                             {draft.audioFile ? (
                               <div className="space-y-2">
                                 <audio controls preload="metadata" src={api.audioUrl(draft.id)} className="w-full" />
-                                <div className="text-xs text-[#64748B] flex flex-wrap gap-x-3 gap-y-1">
+                                <div className="text-xs text-[#5B6D7E] flex flex-wrap gap-x-3 gap-y-1">
                                   <span>{draft.audioOriginalName || 'Recording'}</span>
                                   {draft.audioDurationSec ? <span>{formatDuration(draft.audioDurationSec)}</span> : null}
                                 </div>
                               </div>
                             ) : (
-                              <div className="rounded-xl border border-dashed border-[#DFE7F0] bg-[#FAFCFE] px-4 py-6 text-sm text-[#64748B] text-center">No audio attached to this visit.</div>
+                              <div className="rounded-xl border border-dashed border-[#D7E3EA] bg-[#F7FAFB] px-4 py-6 text-sm text-[#5B6D7E] text-center">No audio attached to this visit.</div>
                             )}
                           </div>
                         </section>
 
                         <section className={cardCls}>
-                          <div className="px-5 py-4 border-b border-[#EDF2F7]">
-                            <h3 className="text-base font-semibold text-[#172B45]">Original transcript</h3>
-                            <p className="mt-1 text-sm text-[#64748B]">Source transcript used for generation.</p>
+                          <div className="px-5 py-4 border-b border-[#E3EBEF]">
+                            <h3 className="text-base font-semibold text-[#051933]">Original transcript</h3>
+                            <p className="mt-1 text-sm text-[#5B6D7E]">Source transcript used for generation.</p>
                           </div>
                           <div className="p-5">
-                            <div className="rounded-xl border border-[#EDF2F7] bg-[#FAFCFE] px-4 py-3 max-h-[280px] overflow-auto">
-                              <p className="text-sm leading-relaxed text-[#334155] whitespace-pre-wrap">{draft.transcript?.trim() || 'No transcript available.'}</p>
+                            <div className="rounded-xl border border-[#E3EBEF] bg-[#F7FAFB] px-4 py-3 max-h-[280px] overflow-auto">
+                              <p className="text-sm leading-relaxed text-[#243B53] whitespace-pre-wrap">{draft.transcript?.trim() || 'No transcript available.'}</p>
                             </div>
                           </div>
                         </section>
 
                         <section className={cardCls}>
-                          <div className="px-5 py-4 border-b border-[#EDF2F7]">
-                            <h3 className="text-base font-semibold text-[#172B45]">Additional clinical notes</h3>
-                            <p className="mt-1 text-sm text-[#64748B]">Context provided before generation.</p>
+                          <div className="px-5 py-4 border-b border-[#E3EBEF]">
+                            <h3 className="text-base font-semibold text-[#051933]">Additional clinical notes</h3>
+                            <p className="mt-1 text-sm text-[#5B6D7E]">Context provided before generation.</p>
                           </div>
                           <div className="p-5">
-                            <div className="rounded-xl border border-[#EDF2F7] bg-[#FAFCFE] px-4 py-3 max-h-[220px] overflow-auto">
-                              <p className="text-sm leading-relaxed text-[#334155] whitespace-pre-wrap">{(draft.notes || '').trim() || 'No additional clinical notes.'}</p>
+                            <div className="rounded-xl border border-[#E3EBEF] bg-[#F7FAFB] px-4 py-3 max-h-[220px] overflow-auto">
+                              <p className="text-sm leading-relaxed text-[#243B53] whitespace-pre-wrap">{(draft.notes || '').trim() || 'No additional clinical notes.'}</p>
                             </div>
                           </div>
                         </section>
@@ -690,8 +690,8 @@ export default function App() {
 }
 function StepPill({ n, label, active, done, onClick }: { n: number; label: string; active: boolean; done: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${active ? 'bg-[#008F83] text-white shadow-sm' : done ? 'bg-[#EAF9F7] text-[#0F6F68] ring-1 ring-inset ring-[#BFE7E2]' : 'bg-[#F5F8FC] text-[#64748B] hover:bg-[#EEF3F8] ring-1 ring-inset ring-[#DFE7F0]'}`}>
-      <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${active ? 'bg-white/20 text-white' : done ? 'bg-[#008F83] text-white' : 'bg-white text-[#64748B] ring-1 ring-inset ring-[#DFE7F0]'}`}>{done && !active ? <Check size={12}/> : n}</span>
+    <button onClick={onClick} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${active ? 'bg-[#008DA6] text-white shadow-sm' : done ? 'bg-[#E6F7FA] text-[#00556B] ring-1 ring-inset ring-[#A9DEE8]' : 'bg-[#F6FAFB] text-[#5B6D7E] hover:bg-[#EDF4F7] ring-1 ring-inset ring-[#D7E3EA]'}`}>
+      <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${active ? 'bg-white/20 text-white' : done ? 'bg-[#008DA6] text-white' : 'bg-white text-[#5B6D7E] ring-1 ring-inset ring-[#D7E3EA]'}`}>{done && !active ? <Check size={12}/> : n}</span>
       {label}
     </button>
   );
@@ -700,8 +700,8 @@ function StepPill({ n, label, active, done, onClick }: { n: number; label: strin
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-4 py-2 border-b border-[#F0F4F8] last:border-0 last:pb-0">
-      <span className="text-[#64748B] shrink-0">{label}</span>
-      <span className="text-[#172B45] font-medium text-right break-words">{value}</span>
+      <span className="text-[#5B6D7E] shrink-0">{label}</span>
+      <span className="text-[#051933] font-medium text-right break-words">{value}</span>
     </div>
   );
 }
@@ -726,18 +726,18 @@ function SettingsPage({ config }: { config: ConfigResponse | null }) {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div className={`${cardCls} p-5`}>
-        <h2 className="text-lg font-semibold text-[#172B45]">Settings</h2>
-        <p className="mt-1 text-sm text-[#64748B]">Configuration for this AUDORA instance.</p>
-        <dl className="mt-5 divide-y divide-[#EDF2F7] text-sm">
-          <div className="flex items-center justify-between gap-4 py-3"><dt className="text-[#64748B]">Clinic</dt><dd className="font-medium text-[#172B45]">{config?.clinicName || 'Taylor Veterinary Clinic'}</dd></div>
-          <div className="flex items-center justify-between gap-4 py-3"><dt className="text-[#64748B]">Gemini API key</dt><dd className={config?.hasGeminiKey ? 'font-medium text-emerald-700' : 'font-medium text-amber-700'}>{config?.hasGeminiKey ? 'Configured' : 'Not configured (demo fallback)'}</dd></div>
-          <div className="flex items-center justify-between gap-4 py-3"><dt className="text-[#64748B]">Gemini model</dt><dd className="font-medium text-[#172B45]">{config?.defaultModel || 'gemini-3.5-flash-lite'}</dd></div>
+        <h2 className="text-lg font-semibold text-[#051933]">Settings</h2>
+        <p className="mt-1 text-sm text-[#5B6D7E]">Configuration for this AUDORA instance.</p>
+        <dl className="mt-5 divide-y divide-[#E3EBEF] text-sm">
+          <div className="flex items-center justify-between gap-4 py-3"><dt className="text-[#5B6D7E]">Clinic</dt><dd className="font-medium text-[#051933]">{config?.clinicName || 'Taylor Veterinary Clinic'}</dd></div>
+          <div className="flex items-center justify-between gap-4 py-3"><dt className="text-[#5B6D7E]">Gemini API key</dt><dd className={config?.hasGeminiKey ? 'font-medium text-[#00556B]' : 'font-medium text-amber-700'}>{config?.hasGeminiKey ? 'Configured' : 'Not configured (demo fallback)'}</dd></div>
+          <div className="flex items-center justify-between gap-4 py-3"><dt className="text-[#5B6D7E]">Gemini model</dt><dd className="font-medium text-[#051933]">{config?.defaultModel || 'gemini-3.5-flash-lite'}</dd></div>
         </dl>
-        <p className="mt-4 text-xs text-[#64748B]">Set <code className="rounded bg-slate-100 px-1">GEMINI_API_KEY</code> in the server environment. Optional: <code className="rounded bg-slate-100 px-1">GEMINI_MODEL</code>.</p>
+        <p className="mt-4 text-xs text-[#5B6D7E]">Set <code className="rounded bg-slate-100 px-1">GEMINI_API_KEY</code> in the server environment. Optional: <code className="rounded bg-slate-100 px-1">GEMINI_MODEL</code>.</p>
       </div>
       <div className={`${cardCls} p-5`}>
-        <h3 className="text-sm font-semibold text-[#172B45]">Workflow</h3>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[#64748B]">
+        <h3 className="text-sm font-semibold text-[#051933]">Workflow</h3>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[#5B6D7E]">
           <li>Create a visit and enter the AVImark Patient ID.</li>
           <li>Record the consultation (or upload audio) and add any notes.</li>
           <li>Generate the SOAP note, review/edit each section.</li>
@@ -754,27 +754,27 @@ function HistoryPage({ visits, loading, onOpen, onDelete, onNew }: { visits: Vis
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 xl:hidden">
         <div>
-          <h2 className="text-lg font-semibold text-[#172B45]">Visit history</h2>
-          <p className="text-sm text-[#64748B]">Reopen or delete visits.</p>
+          <h2 className="text-lg font-semibold text-[#051933]">Visit history</h2>
+          <p className="text-sm text-[#5B6D7E]">Reopen or delete visits.</p>
         </div>
-        <button onClick={onNew} className="inline-flex items-center gap-2 rounded-lg bg-[#008F83] px-3 py-2 text-sm font-semibold text-white hover:bg-[#006F68]"><Plus size={15} /> New</button>
+        <button onClick={onNew} className="inline-flex items-center gap-2 rounded-lg bg-[#008DA6] px-3 py-2 text-sm font-semibold text-white hover:bg-[#00556B]"><Plus size={15} /> New</button>
       </div>
       <div className={cardCls}>
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-sm text-[#64748B]"><Loader2 size={16} className="animate-spin" /> Loading…</div>
+          <div className="flex items-center justify-center gap-2 py-12 text-sm text-[#5B6D7E]"><Loader2 size={16} className="animate-spin" /> Loading…</div>
         ) : visits.length === 0 ? (
-          <div className="px-6 py-12 text-center text-sm text-[#64748B]">No visits yet.</div>
+          <div className="px-6 py-12 text-center text-sm text-[#5B6D7E]">No visits yet.</div>
         ) : (
-          <ul className="divide-y divide-[#EDF2F7]">
+          <ul className="divide-y divide-[#E3EBEF]">
             {visits.map((v) => (
               <li key={v.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-[#172B45]">{v.meta.patientName || 'Unnamed patient'}</span>
-                    <span className="rounded bg-[#F5F8FC] px-1.5 py-0.5 text-[11px] font-medium text-[#64748B] ring-1 ring-inset ring-[#DFE7F0]">ID: {v.meta.avimarkPatientId || '—'}</span>
+                    <span className="text-sm font-semibold text-[#051933]">{v.meta.patientName || 'Unnamed patient'}</span>
+                    <span className="rounded bg-[#F6FAFB] px-1.5 py-0.5 text-[11px] font-medium text-[#5B6D7E] ring-1 ring-inset ring-[#D7E3EA]">ID: {v.meta.avimarkPatientId || '—'}</span>
                     <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusTone(v.status)}`}>{statusLabel(v.status)}</span>
                   </div>
-                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#64748B]">
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#5B6D7E]">
                     <span>{formatDateTime(v.createdAt)}</span>
                     <span>Recording: {v.audioDurationSec ? formatDuration(v.audioDurationSec) : (v.audioFile ? 'attached' : 'none')}</span>
                     <span>Transferred: {(['subjective','objective','assessment','plan'] as const).filter(k=>v.transfer?.[k]).length}/4</span>
@@ -782,7 +782,7 @@ function HistoryPage({ visits, loading, onOpen, onDelete, onNew }: { visits: Vis
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button onClick={() => onOpen(v.id)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFE7F0] bg-white px-3 py-2 text-sm font-medium text-[#172B45] hover:bg-[#F5F8FC]"><FolderOpen size={15} /> Open</button>
+                  <button onClick={() => onOpen(v.id)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#D7E3EA] bg-white px-3 py-2 text-sm font-medium text-[#051933] hover:bg-[#F6FAFB]"><FolderOpen size={15} /> Open</button>
                   <button onClick={() => onDelete(v.id)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#F1CACA] bg-white px-3 py-2 text-sm font-medium text-[#DC4545] hover:bg-[#FFF7F7]"><Trash2 size={15} /></button>
                 </div>
               </li>
@@ -937,14 +937,14 @@ function Recorder(props: {
   };
 
   const statusText = state === 'recording' ? 'Recording' : state === 'paused' ? 'Paused' : state === 'saving' ? 'Saving' : state === 'recorded' ? 'Processing' : 'Ready';
-  const statusColor = state === 'recording' ? 'text-[#DC4545]' : state === 'paused' ? 'text-amber-700' : state === 'saving' ? 'text-[#008F83]' : 'text-[#64748B]';
+  const statusColor = state === 'recording' ? 'text-[#DC4545]' : state === 'paused' ? 'text-amber-700' : state === 'saving' ? 'text-[#008DA6]' : 'text-[#5B6D7E]';
   const micSize = prominent ? 'h-[132px] w-[132px]' : 'h-[96px] w-[96px]';
   const micIcon = prominent ? 44 : 34;
 
   return (
     <div className="space-y-4">
       {permError && <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">{permError}</div>}
-      {savedMsg && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{savedMsg}</div>}
+      {savedMsg && <div className="rounded-lg border border-[#A9DEE8] bg-[#E6F7FA] px-3 py-2.5 text-sm text-[#00556B]">{savedMsg}</div>}
       {!canRecord && state === 'idle' && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
           <div className="font-semibold">Live mic recording is unavailable on this connection.</div>
@@ -952,25 +952,25 @@ function Recorder(props: {
         </div>
       )}
 
-      <div className={`rounded-2xl border border-[#E6EDF5] bg-[#FBFDFE] px-4 ${prominent ? 'py-7' : 'py-5'}`}>
+      <div className={`rounded-2xl border border-[#DCE8EE] bg-[#F7FAFB] px-4 ${prominent ? 'py-7' : 'py-5'}`}>
         <div className="flex flex-col items-center text-center">
           <div className="mb-4 flex items-end gap-1.5 h-10" aria-hidden="true">
             {Array.from({ length: 18 }).map((_, i) => {
               const active = state === 'recording';
               const h = active ? Math.max(0.2, Math.min(1, (Math.sin((i / 18) * Math.PI) * 0.55) + (level * (0.45 + (i % 3) * 0.15)))) : (state === 'paused' ? 0.25 : 0.18 + (i % 4) * 0.04);
-              return <span key={i} className={`w-1.5 rounded-full ${active ? 'bg-[#008F83]' : state === 'paused' ? 'bg-amber-300' : 'bg-[#CFE3E1]'}`} style={{ height: `${Math.round(h * 40)}px`, transition: 'height 120ms linear', animation: active ? `wave 0.9s ${i * 0.03}s ease-in-out infinite` : undefined }} />;
+              return <span key={i} className={`w-1.5 rounded-full ${active ? 'bg-[#00E5FF]' : state === 'paused' ? 'bg-amber-300' : 'bg-[#BEEBF2]'}`} style={{ height: `${Math.round(h * 40)}px`, transition: 'height 120ms linear', animation: active ? `wave 0.9s ${i * 0.03}s ease-in-out infinite` : undefined }} />;
             })}
           </div>
 
           {state === 'idle' || state === 'recorded' || state === 'saving' ? (
             <button onClick={startRecording} disabled={disabled || !canRecord || state === 'saving' || !canSave}
-              className={`relative inline-flex ${micSize} shrink-0 items-center justify-center rounded-full bg-[#008F83] text-white shadow-[0_8px_24px_rgba(0,143,131,0.25)] hover:bg-[#006F68] disabled:cursor-not-allowed disabled:opacity-50 ${canSave && canRecord && !disabled ? 'ring-8 ring-[#EAF9F7]' : ''}`}
+              className={`relative inline-flex ${micSize} shrink-0 items-center justify-center rounded-full brand-gradient text-white shadow-[0_8px_24px_rgba(0,141,166,0.30)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 ${canSave && canRecord && !disabled ? 'ring-8 ring-[#D6F3F7]' : ''}`}
               title={!canSave ? 'Enter the AVImark Patient ID first' : canRecord ? 'Start recording' : 'Microphone unavailable'} aria-label="Start recording">
               {state === 'saving' ? <Loader2 size={micIcon} className="animate-spin" /> : <Mic size={micIcon} />}
             </button>
           ) : (
             <div className="flex items-center gap-4">
-              <button onClick={state === 'recording' ? pauseRecording : resumeRecording} className="inline-flex h-14 w-14 items-center justify-center rounded-full border border-[#DFE7F0] bg-white text-[#172B45] shadow-sm hover:bg-[#F5F8FC]" title={state === 'recording' ? 'Pause' : 'Resume'} aria-label={state === 'recording' ? 'Pause recording' : 'Resume recording'}>
+              <button onClick={state === 'recording' ? pauseRecording : resumeRecording} className="inline-flex h-14 w-14 items-center justify-center rounded-full border border-[#D7E3EA] bg-white text-[#051933] shadow-sm hover:bg-[#F6FAFB]" title={state === 'recording' ? 'Pause' : 'Resume'} aria-label={state === 'recording' ? 'Pause recording' : 'Resume recording'}>
                 {state === 'recording' ? <Pause size={22} /> : <Play size={22} className="ml-0.5" />}
               </button>
               <button onClick={stopRecording} className={`relative inline-flex ${micSize} items-center justify-center rounded-full bg-[#DC4545] text-white shadow-[0_8px_24px_rgba(220,69,69,0.22)] hover:bg-[#C93F3F]`} title="Stop and save recording" aria-label="Stop recording">
@@ -984,28 +984,28 @@ function Recorder(props: {
           )}
 
           <div className="mt-5">
-            <div className={`text-3xl font-semibold tabular-nums tracking-tight ${state === 'recording' ? 'text-[#172B45]' : 'text-[#334155]'}`}>{formatDuration(elapsed) || '0:00'}</div>
+            <div className={`text-3xl font-semibold tabular-nums tracking-tight ${state === 'recording' ? 'text-[#051933]' : 'text-[#243B53]'}`}>{formatDuration(elapsed) || '0:00'}</div>
             <div className={`mt-1 text-sm font-medium ${statusColor}`}>{statusText}{state === 'recording' && <span className="ml-1 inline-block h-2 w-2 rounded-full bg-[#DC4545] animate-pulse align-middle" />}</div>
-            <p className="mt-2 text-xs text-[#64748B] max-w-[320px]">{!canSave ? 'Enter the AVImark Patient ID to enable recording.' : state === 'recording' ? 'Recording in progress. Pause or stop when finished.' : state === 'paused' ? 'Recording paused. Resume or stop to save.' : state === 'saving' ? 'Uploading and attaching audio to this visit.' : 'Tap the microphone to start recording this visit.'}</p>
+            <p className="mt-2 text-xs text-[#5B6D7E] max-w-[320px]">{!canSave ? 'Enter the AVImark Patient ID to enable recording.' : state === 'recording' ? 'Recording in progress. Pause or stop when finished.' : state === 'paused' ? 'Recording paused. Resume or stop to save.' : state === 'saving' ? 'Uploading and attaching audio to this visit.' : 'Tap the microphone to start recording this visit.'}</p>
           </div>
         </div>
       </div>
 
       <div className="flex flex-col items-center gap-3">
-        <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium ${(disabled || state==='saving' || state==='recording' || state==='paused' || !canSave) ? 'pointer-events-none border-[#DFE7F0] bg-white text-[#94A3B8] opacity-60' : 'border-[#BFDCD8] bg-white text-[#0F6F68] hover:bg-[#F4FBFA]'}`}>
+        <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium ${(disabled || state==='saving' || state==='recording' || state==='paused' || !canSave) ? 'pointer-events-none border-[#D7E3EA] bg-white text-[#7A8C9D] opacity-60' : 'border-[#A9DEE8] bg-white text-[#00556B] hover:bg-[#F2FAFB]'}`}>
           <Upload size={16} /> Upload Audio File
           <input type="file" accept="audio/*,.webm,.m4a,.mp3,.wav,.ogg,.mp4" className="hidden" disabled={disabled || state==='saving' || state==='recording' || state==='paused' || !canSave} onChange={(e) => { const f = e.target.files?.[0] || null; void handleFilePick(f); e.currentTarget.value = ''; }} />
         </label>
-        <div className="text-xs text-[#64748B]">Supported: webm, m4a, mp3, wav, ogg, mp4</div>
+        <div className="text-xs text-[#5B6D7E]">Supported: webm, m4a, mp3, wav, ogg, mp4</div>
       </div>
 
-      <div className="rounded-xl border border-[#EDF2F7] bg-white px-4 py-3">
+      <div className="rounded-xl border border-[#E3EBEF] bg-white px-4 py-3">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-xs font-medium text-[#64748B]">Current visit audio</div>
-            <div className="mt-0.5 text-sm text-[#172B45] truncate">{existingAudioName || (existingAudioUrl ? 'Recording attached' : 'No recording attached yet')}</div>
+            <div className="text-xs font-medium text-[#5B6D7E]">Current visit audio</div>
+            <div className="mt-0.5 text-sm text-[#051933] truncate">{existingAudioName || (existingAudioUrl ? 'Recording attached' : 'No recording attached yet')}</div>
           </div>
-          {existingDuration ? <div className="text-xs text-[#64748B] tabular-nums">{formatDuration(existingDuration)}</div> : null}
+          {existingDuration ? <div className="text-xs text-[#5B6D7E] tabular-nums">{formatDuration(existingDuration)}</div> : null}
         </div>
         {existingAudioUrl && (
           <audio controls preload="metadata" src={existingAudioUrl} className="mt-3 w-full" />
@@ -1021,6 +1021,8 @@ function Recorder(props: {
     </div>
   );
 }
+
+
 
 
 
