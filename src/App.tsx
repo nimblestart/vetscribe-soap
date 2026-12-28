@@ -23,8 +23,11 @@ export default function App() {
   const [visits, setVisits] = useState<Visit[]>([]);
   const [visitsLoading, setVisitsLoading] = useState(false);
   const [draft, setDraft] = useState<Visit | null>(null);
+  const draftRef = useRef<Visit | null>(null);
+  draftRef.current = draft;
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err' | 'warn'; text: string } | null>(null);
+  const [genError, setGenError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [patientDetailsOpen, setPatientDetailsOpen] = useState(false);
@@ -40,6 +43,11 @@ export default function App() {
     setNotice({ kind, text });
     if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
     noticeTimer.current = window.setTimeout(() => setNotice(null), ms);
+  };
+
+  const showGenError = (text: string) => {
+    setGenError(text);
+    showNotice('err', text, 12000);
   };
 
   useEffect(() => { api.getConfig().then(setConfig).catch(() => {}); }, []);
@@ -96,13 +104,23 @@ export default function App() {
       const v = await api.getVisit(id);
       setDraft(v);
       lastSavedSnapshot.current = snapshot(v);
-      setPage('new'); setVisitStep(1); setSaveState('idle'); setNotice(null);
+      setPage('new'); setVisitStep(1); setSaveState('idle'); setNotice(null); setGenError(null);
       setPatientDetailsOpen(false); setClinicalNotesOpen(!!(v.notes || '').trim()); setTranscriptExpanded(false); setManualTranscriptMode(false);
     } catch (e: any) { showNotice('err', e.message || 'Could not open visit'); }
     finally { setBusy(null); }
   };
 
   const startNewVisit = async () => {
+    // If the current visit is still blank, reset the workspace instead of creating
+    // another empty visit record.
+    const blankDraft = draft && !draft.meta.avimarkPatientId.trim() && !draft.audioFile && !draft.transcript.trim()
+      && !(draft.notes || '').trim() && !hasAnySoapContent(draft.soap);
+    if (blankDraft) {
+      setPage('new'); setVisitStep(1); setSaveState('idle'); setNotice(null); setGenError(null);
+      setPatientDetailsOpen(false); setClinicalNotesOpen(false); setTranscriptExpanded(false); setManualTranscriptMode(false);
+      setMobileMenuOpen(false);
+      return;
+    }
     try { if (saveTimer.current) { window.clearTimeout(saveTimer.current); saveTimer.current = null; await flushSave(); } } catch {}
     setBusy('Creating visit…');
     try {
@@ -110,7 +128,7 @@ export default function App() {
       setDraft(v);
       lastSavedSnapshot.current = snapshot(v);
       setVisits((prev) => [v, ...prev.filter((x) => x.id !== v.id)]);
-      setPage('new'); setVisitStep(1); setSaveState('idle'); setNotice(null);
+      setPage('new'); setVisitStep(1); setSaveState('idle'); setNotice(null); setGenError(null);
       setPatientDetailsOpen(false); setClinicalNotesOpen(false); setTranscriptExpanded(false); setManualTranscriptMode(false);
     } catch (e: any) { showNotice('err', e.message || 'Could not create visit'); }
     finally { setBusy(null); }
@@ -124,7 +142,7 @@ export default function App() {
       setDraft(v);
       lastSavedSnapshot.current = snapshot(v);
       setVisits((prev) => [v, ...prev.filter((x) => x.id !== v.id)]);
-      setPage('new'); setVisitStep(1); setSaveState('idle'); setNotice(null);
+      setPage('new'); setVisitStep(1); setSaveState('idle'); setNotice(null); setGenError(null);
       setPatientDetailsOpen(true); setClinicalNotesOpen(!!(v.notes || '').trim()); setTranscriptExpanded(false); setManualTranscriptMode(false);
       showNotice('ok', 'Demo visit loaded.');
     } catch (e: any) { showNotice('err', e.message || 'Could not load demo'); }
@@ -165,12 +183,33 @@ export default function App() {
   const updateSoap = (soap: SoapNote) => { if (!draft) return; const next = { ...draft, soap }; setDraft(next); scheduleSave({ soap }); };
   const updateTransfer = (transfer: Visit['transfer']) => { if (!draft) return; const next = { ...draft, transfer }; setDraft(next); scheduleSave({ transfer }); };
 
+  const handleTranscribe = async () => {
+    if (!draft) return;
+    const idErr = validatePatientId(draft.meta.avimarkPatientId);
+    if (idErr) { showGenError(idErr); return; }
+    if (!draft.audioFile) { showGenError('Save a recording before transcribing.'); return; }
+    if (saveTimer.current) { window.clearTimeout(saveTimer.current); saveTimer.current = null; await flushSave(); }
+    setGenError(null);
+    setBusy('Transcribing…');
+    try {
+      const visit = await api.transcribeAudio(draft.id);
+      const current = draftRef.current || draft;
+      const merged: Visit = visit.id === current.id ? { ...current, transcript: visit.transcript, status: visit.status, error: null } : visit;
+      setDraft(merged); lastSavedSnapshot.current = snapshot(merged);
+      setVisits((prev) => prev.map((v) => (v.id === visit.id ? visit : v)));
+      setManualTranscriptMode(false);
+      showNotice('ok', 'Transcript ready. Review it before generating SOAP.');
+    } catch (e: any) { showGenError(e.message || 'Transcription failed'); }
+    finally { setBusy(null); }
+  };
+
   const handleGenerate = async () => {
     if (!draft) return;
     const idErr = validatePatientId(draft.meta.avimarkPatientId);
-    if (idErr) { showNotice('err', idErr); return; }
-    if (!draft.audioFile && !draft.transcript.trim() && !(draft.notes || '').trim()) { showNotice('err', 'Add a recording, transcript, or clinical notes before generating a SOAP note.'); return; }
+    if (idErr) { showGenError(idErr); return; }
+    if (!draft.audioFile && !draft.transcript.trim() && !(draft.notes || '').trim()) { showGenError('Add a recording, transcript, or clinical notes before generating a SOAP note.'); return; }
     if (saveTimer.current) { window.clearTimeout(saveTimer.current); saveTimer.current = null; await flushSave(); }
+    setGenError(null);
     setBusy('generate');
     try {
       const res: any = await api.generateSoap(draft.id, { transcript: draft.transcript, notes: (draft as any).notes || '', meta: draft.meta });
@@ -180,7 +219,7 @@ export default function App() {
       setVisits((prev) => prev.map((v) => (v.id === visit.id ? visit : v)));
       setVisitStep(2);
       if (warning) showNotice('warn', warning, 6000); else showNotice('ok', 'SOAP note generated. Review and edit before copying into AVImark.');
-    } catch (e: any) { showNotice('err', e.message || 'SOAP generation failed'); }
+    } catch (e: any) { showGenError(e.message || 'SOAP generation failed'); }
     finally { setBusy(null); }
   };
 
@@ -195,7 +234,7 @@ export default function App() {
       setDraft(visit); lastSavedSnapshot.current = snapshot(visit);
       setVisits((prev) => prev.map((v) => (v.id === visit.id ? visit : v)));
       if (warning) showNotice('warn', warning, 6000); else showNotice('ok', `${sectionLabel(section)} regenerated.`);
-    } catch (e: any) { showNotice('err', e.message || 'Regeneration failed'); }
+    } catch (e: any) { showGenError(e.message || 'Regeneration failed'); }
     finally { setBusy(null); }
   };
 
@@ -216,10 +255,22 @@ export default function App() {
     if (!draft) return;
     const idErr = validatePatientId(draft.meta.avimarkPatientId);
     if (idErr) { showNotice('err', idErr); throw new Error(idErr); }
+    if (saveTimer.current) { window.clearTimeout(saveTimer.current); saveTimer.current = null; await flushSave(); }
     setBusy('Saving recording…');
     try {
       const updated = await api.uploadAudio(draft.id, file, durationSec);
-      setDraft(updated); lastSavedSnapshot.current = snapshot(updated);
+      const current = draftRef.current || draft;
+      const merged: Visit = current.id === updated.id ? {
+        ...current,
+        audioFile: updated.audioFile,
+        audioOriginalName: updated.audioOriginalName,
+        audioMimeType: updated.audioMimeType,
+        audioDurationSec: updated.audioDurationSec,
+        status: updated.status,
+        error: updated.error,
+        updatedAt: updated.updatedAt,
+      } : updated;
+      setDraft(merged); lastSavedSnapshot.current = snapshot(updated);
       setVisits((prev) => prev.map((v) => (v.id === updated.id ? updated : v)));
       showNotice('ok', 'Recording attached to visit.');
     } catch (e: any) { showNotice('err', e.message || 'Audio upload failed'); throw e; }
@@ -232,6 +283,20 @@ export default function App() {
   const hasSource = !!draft && !!(draft.audioFile || draft.transcript.trim() || (draft.notes || '').trim());
   const canGenerate = hasPatientId && hasSource;
   const copyStepReady = !!draft && (draft.status === 'soap_ready' || draft.status === 'entered' || draft.status === 'completed' || hasAnySoapContent(draft.soap));
+  const genErrorBanner = genError ? (
+    <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+      <AlertCircle size={16} className="mt-0.5 shrink-0" />
+      <div className="flex-1 leading-relaxed">{genError}</div>
+      <button type="button" onClick={() => setGenError(null)} aria-label="Dismiss error" className="shrink-0 text-red-600 hover:text-red-900"><X size={15} /></button>
+    </div>
+  ) : null;
+  const transcribeBtn = draft?.audioFile ? (
+    <button type="button" onClick={() => void handleTranscribe()} disabled={!!busy || !hasPatientId}
+      className="inline-flex items-center gap-2 rounded-lg border border-[#D7E3EA] bg-white px-3 py-2 text-sm font-medium text-[#051933] hover:bg-[#F6FAFB] disabled:cursor-not-allowed disabled:opacity-50">
+      {busy === 'Transcribing…' ? <Loader2 size={15} className="animate-spin" /> : <AudioLines size={15} />}
+      {busy === 'Transcribing…' ? 'Transcribing…' : 'Transcribe recording'}
+    </button>
+  ) : null;
 
   return (
     <div className="min-h-screen bg-[#F6FAFB] text-[#051933]">
@@ -245,7 +310,6 @@ export default function App() {
                 <h1 className="text-[15px] font-semibold tracking-tight text-[#051933]">AUDORA</h1>
                 {page === 'new' && draft && <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${statusTone(draft.status)}`}>{statusLabel(draft.status)}</span>}
               </div>
-              <p className="text-[11px] text-[#5B6D7E] truncate">Listen. Understand. Document.</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -255,14 +319,14 @@ export default function App() {
                 <button onClick={() => void deleteVisit(draft.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#F1CACA] bg-white text-[#DC4545] hover:bg-[#FFF7F7]" aria-label="Delete"><Trash2 size={16} /></button>
               </>
             ) : page !== 'new' ? (
-              <button onClick={() => void navTo('new')} className="inline-flex items-center gap-1.5 rounded-lg bg-[#008DA6] px-3 py-2 text-sm font-semibold text-white"><Plus size={15}/>New</button>
+              <button onClick={() => void startNewVisit()} className="inline-flex items-center gap-1.5 rounded-lg bg-[#008DA6] px-3 py-2 text-sm font-semibold text-white"><Plus size={15}/>New</button>
             ) : null}
             <button onClick={() => setMobileMenuOpen(v=>!v)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D7E3EA] bg-white text-[#5B6D7E] hover:bg-[#F6FAFB]" aria-label="Menu"><Menu size={18} /></button>
           </div>
         </div>
         {mobileMenuOpen && (
           <div className="border-t border-[#D7E3EA] bg-white px-4 py-3 space-y-1">
-            <button onClick={() => { void navTo('new'); if (!draft) void startNewVisit(); }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${page==='new'?'bg-[#E6F7FA] text-[#00556B]':'text-[#051933] hover:bg-[#F6FAFB]'}`}><FileText size={16}/>New Visit</button>
+            <button onClick={() => void startNewVisit()} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${page==='new'?'bg-[#E6F7FA] text-[#00556B]':'text-[#051933] hover:bg-[#F6FAFB]'}`}><FileText size={16}/>New Visit</button>
             <button onClick={() => void navTo('history')} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${page==='history'?'bg-[#E6F7FA] text-[#00556B]':'text-[#051933] hover:bg-[#F6FAFB]'}`}><History size={16}/>History</button>
             <button onClick={() => void navTo('settings')} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${page==='settings'?'bg-[#E6F7FA] text-[#00556B]':'text-[#051933] hover:bg-[#F6FAFB]'}`}><Settings2 size={16}/>Settings</button>
           </div>
@@ -275,7 +339,6 @@ export default function App() {
           <div className="px-4 py-5 border-b border-[#D7E3EA]">
             <img src="/icon.svg" alt="AUDORA logo" className="mx-auto h-11 w-11" />
             <div className="mt-2 text-center text-sm font-semibold tracking-[0.04em] text-[#051933]">AUDORA</div>
-            <div className="mt-1 text-center text-[10px] leading-relaxed text-[#5B6D7E]">Listen. Understand. Document.</div>
           </div>
           <nav className="flex-1 px-2 py-4 space-y-1">
             {[
@@ -283,7 +346,7 @@ export default function App() {
               { id: 'history' as Page, label: 'History', icon: <History size={18} /> },
               { id: 'settings' as Page, label: 'Settings', icon: <Settings2 size={18} /> },
             ].map(item => (
-              <button key={item.id} onClick={() => { void navTo(item.id); if (item.id==='new' && !draft) void startNewVisit(); }}
+              <button key={item.id} onClick={() => { if (item.id === 'new') void startNewVisit(); else void navTo(item.id); }}
                 className={`flex w-full flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-[11px] font-medium transition-colors ${page===item.id ? 'bg-[#E6F7FA] text-[#00556B] ring-1 ring-inset ring-[#A9DEE8]' : 'text-[#5B6D7E] hover:bg-[#F6FAFB] hover:text-[#051933]'}`}>
                 {item.icon}<span>{item.label}</span>
               </button>
@@ -459,11 +522,14 @@ export default function App() {
                                 <h3 className="text-base font-semibold text-[#051933]">Transcript</h3>
                                 <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${draft.transcript?.trim() ? 'bg-[#E6F7FA] text-[#00556B] ring-[#A9DEE8]' : 'bg-slate-50 text-slate-600 ring-slate-200'}`}>{draft.transcript?.trim() ? 'Transcript ready' : 'Awaiting transcript'}</span>
                               </div>
-                              <p className="mt-1 text-sm text-[#5B6D7E]">Review the transcript before SOAP generation. You can also type or paste manually.</p>
+                              <p className="mt-1 text-sm text-[#5B6D7E]">Transcribe your saved recording, review it, or type/paste manually before SOAP generation.</p>
                             </div>
-                            <button type="button" onClick={()=>setManualTranscriptMode(v=>!v)} className="inline-flex items-center gap-2 rounded-lg border border-[#D7E3EA] bg-white px-3 py-2 text-sm font-medium text-[#051933] hover:bg-[#F6FAFB]">{manualTranscriptMode ? 'Hide editor' : (draft.transcript?.trim() ? 'Edit transcript' : 'Manual entry')}</button>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {transcribeBtn}
+                              <button type="button" onClick={()=>setManualTranscriptMode(v=>!v)} className="inline-flex items-center gap-2 rounded-lg border border-[#D7E3EA] bg-white px-3 py-2 text-sm font-medium text-[#051933] hover:bg-[#F6FAFB]">{manualTranscriptMode ? 'Hide editor' : (draft.transcript?.trim() ? 'Edit transcript' : 'Manual entry')}</button>
+                            </div>
                           </div>
-                          <div className="p-5">
+                          <div className="p-5 space-y-3">
                             {manualTranscriptMode ? (
                               <textarea className={`${inputCls} min-h-[220px] leading-relaxed`} value={draft.transcript} onChange={e=>updateDraft({ transcript: e.target.value })} placeholder="Paste or type the consultation transcript here..." />
                             ) : (
@@ -471,10 +537,11 @@ export default function App() {
                                 {draft.transcript?.trim() ? (
                                   <p className="text-sm leading-relaxed text-[#243B53] whitespace-pre-wrap">{draft.transcript}</p>
                                 ) : (
-                                  <p className="text-sm text-[#5B6D7E]">No transcript yet. Save a recording and generate SOAP, or use manual entry.</p>
+                                  <p className="text-sm text-[#5B6D7E]">No transcript yet. Transcribe your saved recording, generate SOAP, or use manual entry.</p>
                                 )}
                               </div>
                             )}
+                            {genErrorBanner}
                           </div>
                         </section>
 
@@ -551,12 +618,15 @@ export default function App() {
                             </div>
                             <p className="mt-0.5 text-xs text-[#5B6D7E]">Preview or expand to review/edit.</p>
                           </div>
-                          <button type="button" onClick={()=>{ setTranscriptExpanded(v=>!v); if(!transcriptExpanded) setManualTranscriptMode(true); }} className="text-sm font-medium text-[#008DA6]">{transcriptExpanded ? 'Collapse' : 'Expand'}</button>
+                          <div className="flex items-center gap-3">
+                            {transcribeBtn}
+                            <button type="button" onClick={()=>{ setTranscriptExpanded(v=>!v); if(!transcriptExpanded) setManualTranscriptMode(true); }} className="text-sm font-medium text-[#008DA6]">{transcriptExpanded ? 'Collapse' : 'Expand'}</button>
+                          </div>
                         </div>
-                        <div className="p-4">
+                        <div className="p-4 space-y-3">
                           {!transcriptExpanded ? (
                             <div className="text-sm text-[#5B6D7E] leading-relaxed">
-                              {draft.transcript?.trim() ? <p className="line-clamp-3 whitespace-pre-wrap">{draft.transcript}</p> : <p>No transcript yet. Recording/upload can be transcribed, or enter manually.</p>}
+                              {draft.transcript?.trim() ? <p className="line-clamp-3 whitespace-pre-wrap">{draft.transcript}</p> : <p>No transcript yet. Transcribe your saved recording, or enter manually.</p>}
                             </div>
                           ) : (
                             <div className="space-y-2">
@@ -571,6 +641,7 @@ export default function App() {
                               )}
                             </div>
                           )}
+                          {genErrorBanner}
                         </div>
                       </section>
 
@@ -722,6 +793,12 @@ function sectionLabel(s: SoapSectionKey): string {
   return ({ subjective: 'Subjective', objective: 'Objective', assessment: 'Assessment', plan: 'Plan' } as any)[s] || s;
 }
 
+function validatePatientId(patientId: string): string | null {
+  return patientId.trim()
+    ? null
+    : 'Enter the AVImark Patient ID before recording, uploading audio, or generating a SOAP note.';
+}
+
 function SettingsPage({ config }: { config: ConfigResponse | null }) {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -810,6 +887,7 @@ function Recorder(props: {
   const [permError, setPermError] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
@@ -872,14 +950,15 @@ function Recorder(props: {
   const pickMime = (): string => { const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']; for (const c of candidates) { if ((window as any).MediaRecorder && MediaRecorder.isTypeSupported(c)) return c; } return ''; };
 
   const doUpload = async (b: Blob, duration: number | null) => {
-    setState('saving'); setSavedMsg(null);
+    setState('saving'); setSavedMsg(null); setUploadError(null);
     try {
       await onUpload(b, duration);
       setSavedMsg('Recording saved to this visit.');
       setState('idle');
       if (previewUrl) { URL.revokeObjectURL(previewUrl); }
       setPreviewUrl(null); setBlob(null); setElapsed(0); accumulatedRef.current = 0; chunksRef.current = [];
-    } catch {
+    } catch (e: any) {
+      setUploadError(e?.message || 'Upload failed. Check your connection and try again.');
       setState('recorded'); // allow retry
     }
   };
@@ -936,7 +1015,7 @@ function Recorder(props: {
     await doUpload(file, dur);
   };
 
-  const statusText = state === 'recording' ? 'Recording' : state === 'paused' ? 'Paused' : state === 'saving' ? 'Saving' : state === 'recorded' ? 'Processing' : 'Ready';
+  const statusText = state === 'recording' ? 'Recording' : state === 'paused' ? 'Paused' : state === 'saving' ? 'Saving' : state === 'recorded' ? (uploadError ? 'Not saved' : 'Processing') : 'Ready';
   const statusColor = state === 'recording' ? 'text-[#DC4545]' : state === 'paused' ? 'text-amber-700' : state === 'saving' ? 'text-[#008DA6]' : 'text-[#5B6D7E]';
   const micSize = prominent ? 'h-[132px] w-[132px]' : 'h-[96px] w-[96px]';
   const micIcon = prominent ? 44 : 34;
@@ -1014,8 +1093,11 @@ function Recorder(props: {
 
       {(state === 'recorded' && blob && previewUrl) && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex items-center justify-between gap-3">
-          <span>Recording ready but not saved. Retry upload.</span>
-          <button onClick={() => void doUpload(blob, accumulatedRef.current || null)} className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700">Retry</button>
+          <div className="min-w-0">
+            <div>Recording ready but not saved. Retry upload.</div>
+            {uploadError && <div className="mt-0.5 text-xs text-amber-800 break-words">{uploadError}</div>}
+          </div>
+          <button onClick={() => void doUpload(blob, accumulatedRef.current || null)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700">Retry</button>
         </div>
       )}
     </div>

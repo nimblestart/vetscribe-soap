@@ -75,6 +75,12 @@ export async function uploadAudio(id: string, blob: Blob, durationSec?: number |
   return data.visit;
 }
 
+export async function transcribeAudio(id: string): Promise<Visit> {
+  const res = await fetch(`/api/visits/${encodeURIComponent(id)}/transcribe`, { method: 'POST' });
+  const data = await handle<{ visit: Visit }>(res);
+  return data.visit;
+}
+
 export async function generateSoap(id: string, payload: { transcript?: string; notes?: string; meta?: Partial<VisitMeta>; model?: string; section?: 'subjective'|'objective'|'assessment'|'plan'; existingSoap?: any }): Promise<Visit> {
   const res = await fetch(`/api/visits/${encodeURIComponent(id)}/generate`, {
     method: 'POST',
