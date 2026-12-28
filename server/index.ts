@@ -5,7 +5,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createVisit, deleteVisit, getUploadsDir, getVisit, listVisits, updateVisit } from './storage.js';
-import { generateSoapWithGemini, getGeminiConfig } from './gemini.js';
+import { repairAudioFileOnDisk } from './audio.js';
+import { generateSoapWithGemini, getGeminiConfig, transcribeAudioWithGemini } from './gemini.js';
 import { EMPTY_SOAP, emptyMeta, emptyTransfer, type Visit, type VisitMeta, type SoapNote, type SoapSectionKey } from './types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -233,6 +234,9 @@ app.post('/api/visits/:id/audio', upload.single('audio'), (req, res) => {
   }
   if (!req.file) return res.status(400).json({ error: 'No audio file uploaded' });
 
+  // Repair clipped WebM headers from some browser MediaRecorder builds
+  try { repairAudioFileOnDisk(req.file.path, req.file.mimetype); } catch {}
+
   // remove previous audio file
   if (existing.audioFile) {
     const oldPath = path.join(uploadsDir, path.basename(existing.audioFile));
@@ -259,9 +263,33 @@ app.get('/api/visits/:id/audio', (req, res) => {
   if (!visit || !visit.audioFile) return res.status(404).json({ error: 'No audio for this visit' });
   const filePath = path.join(uploadsDir, path.basename(visit.audioFile));
   if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'Audio file missing on disk' });
+  try { repairAudioFileOnDisk(filePath, visit.audioMimeType); } catch {}
   res.setHeader('Content-Type', visit.audioMimeType || 'audio/webm');
   res.sendFile(filePath);
 });
+
+// ---------- transcribe recording (Gemini) ----------
+app.post('/api/visits/:id/transcribe', asyncHandler(async (req, res) => {
+  const visit = getVisit(paramId(req));
+  if (!visit) return res.status(404).json({ error: 'Visit not found' });
+  if (!visit.audioFile) return res.status(400).json({ error: 'Save a recording before transcribing.' });
+  const audioPath = path.join(uploadsDir, path.basename(visit.audioFile));
+  if (!fs.existsSync(audioPath)) return res.status(400).json({ error: 'Audio file missing on disk. Re-attach the recording.' });
+
+  const transcript = await transcribeAudioWithGemini({
+    apiKey: process.env.GEMINI_API_KEY || '',
+    model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+    audioPath,
+    audioMimeType: visit.audioMimeType,
+  });
+  const keepStatus = ['soap_ready', 'entered', 'completed'].includes(visit.status);
+  const updated = updateVisit(visit.id, {
+    transcript,
+    status: keepStatus ? visit.status : 'transcribed',
+    error: null,
+  });
+  res.json({ visit: updated });
+}));
 
 // ---------- generate SOAP (Gemini) ----------
 app.post('/api/visits/:id/generate', asyncHandler(async (req, res) => {
@@ -280,7 +308,11 @@ app.post('/api/visits/:id/generate', asyncHandler(async (req, res) => {
   // Persist meta/transcript/notes before generation so nothing is lost on error
   updateVisit(visit.id, { meta, transcript: transcriptInput, notes: notesInput, error: null });
 
-  const audioPath = visit.audioFile ? path.join(uploadsDir, path.basename(visit.audioFile)) : null;
+  // Prefer an existing transcript over re-sending the audio (faster and avoids
+  // failing on audio when the clinician already supplied/reviewed a transcript).
+  const audioPath = !String(transcriptInput || '').trim() && visit.audioFile
+    ? path.join(uploadsDir, path.basename(visit.audioFile))
+    : null;
   const result = await generateSoapWithGemini({
     apiKey: process.env.GEMINI_API_KEY || '',
     model,

@@ -1,5 +1,6 @@
 ﻿import fs from 'node:fs';
 import path from 'node:path';
+import { readAudioFile } from './audio.js';
 import { EMPTY_SOAP, type SoapNote, type SoapSectionKey, type VisitMeta } from './types.js';
 
 export interface GeminiGenerateArgs {
@@ -22,6 +23,36 @@ export interface GeminiGenerateResult {
 }
 
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const MAX_AUDIO_BYTES = 18 * 1024 * 1024;
+const SUPPORTED_AUDIO_MIMES = new Set([
+  'audio/wav', 'audio/mp3', 'audio/mpeg', 'audio/aiff', 'audio/aac',
+  'audio/ogg', 'audio/flac', 'audio/mp4', 'audio/m4a', 'audio/webm',
+]);
+
+function isSupportedAudioMime(mimeType: string): boolean {
+  return SUPPORTED_AUDIO_MIMES.has(mimeType) || mimeType === 'video/webm';
+}
+
+function prepareAudio(filePath: string, mimeType?: string | null): { mimeType: string; data: string } {
+  const audioBytes = readAudioFile(filePath, mimeType);
+  if (!audioBytes.length) {
+    throw new Error('The attached recording is empty. Record or upload audio again.');
+  }
+  if (audioBytes.length > MAX_AUDIO_BYTES) {
+    throw new Error(
+      `Audio file is too large for direct Gemini upload (${(audioBytes.length / (1024 * 1024)).toFixed(1)} MB). ` +
+        `Try a shorter recording (under ~15 minutes), or paste a transcript instead.`,
+    );
+  }
+  const mime = mimeType || guessMimeFromPath(filePath);
+  if (!isSupportedAudioMime(mime)) {
+    throw new Error(`Unsupported audio format (${mime}). Upload a WebM, WAV, MP3, M4A, OGG, or FLAC file.`);
+  }
+  return {
+    mimeType: mime === 'video/webm' ? 'audio/webm' : mime,
+    data: audioBytes.toString('base64'),
+  };
+}
 
 function getModel(model?: string): string {
   let m = (model || process.env.GEMINI_MODEL || DEFAULT_MODEL).trim();
@@ -393,31 +424,14 @@ export async function generateSoapWithGemini(args: GeminiGenerateArgs): Promise<
   // (prompt built after we decide whether audio is usable)
   const parts: any[] = [];
   if (hasAudio && args.audioPath) {
-    const audioBytes = fs.readFileSync(args.audioPath);
-    const maxBytes = 18 * 1024 * 1024;
-    if (audioBytes.length > maxBytes) {
-      throw new Error(
-        `Audio file is too large for direct Gemini upload (${(audioBytes.length / (1024 * 1024)).toFixed(1)} MB). ` +
-          `Try a shorter recording (under ~15 minutes), or paste a transcript instead.`,
-      );
-    }
     const mimeType = args.audioMimeType || guessMimeFromPath(args.audioPath);
-    const supported = new Set(['audio/wav','audio/mp3','audio/mpeg','audio/aiff','audio/aac','audio/ogg','audio/flac','audio/mp4','audio/m4a','audio/webm']);
-    if (!supported.has(mimeType) && mimeType !== 'video/webm') {
+    if (!isSupportedAudioMime(mimeType) && transcript) {
       // Some browsers produce odd containers; fall back to transcript if available.
-      if (transcript) {
-        usedAudio = false;
-      } else {
-        // still try, but with a safe mime
-      }
+      usedAudio = false;
     }
     if (usedAudio) {
-      parts.push({
-        inline_data: {
-          mime_type: mimeType === 'video/webm' ? 'audio/webm' : mimeType,
-          data: audioBytes.toString('base64'),
-        },
-      });
+      const audio = prepareAudio(args.audioPath, mimeType);
+      parts.push({ inline_data: { mime_type: audio.mimeType, data: audio.data } });
       parts.push({ text: 'AUDIO RECORDING IS ATTACHED ABOVE. Transcribe it and produce the SOAP JSON.' });
     }
   }
@@ -492,6 +506,48 @@ export async function generateSoapWithGemini(args: GeminiGenerateArgs): Promise<
   return { transcript: transcriptOut, soap, modelUsed: model, rawText };
 }
 
+export async function transcribeAudioWithGemini(args: {
+  apiKey: string;
+  model: string;
+  audioPath?: string | null;
+  audioMimeType?: string | null;
+}): Promise<string> {
+  const apiKey = (args.apiKey || process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    throw new Error('Gemini API key is not configured. Set GEMINI_API_KEY in .env to transcribe audio.');
+  }
+  if (!args.audioPath || !fs.existsSync(args.audioPath)) {
+    throw new Error('No saved recording found. Record or upload audio first.');
+  }
+  const mimeType = args.audioMimeType || guessMimeFromPath(args.audioPath);
+  if (!isSupportedAudioMime(mimeType)) {
+    throw new Error(`Unsupported audio format (${mimeType}). Upload a WebM, WAV, MP3, M4A, OGG, or FLAC file.`);
+  }
+  const model = getModel(args.model);
+  const audio = prepareAudio(args.audioPath, mimeType);
+  const body = {
+    contents: [{
+      role: 'user',
+      parts: [
+        { inline_data: { mime_type: audio.mimeType, data: audio.data } },
+        {
+          text:
+            'Transcribe this small-animal veterinary visit audio faithfully, with speaker labels such as "Dr:" and "Owner:" when you can tell who is speaking. ' +
+            'Return ONLY the transcript text, with no commentary, headings, or JSON.',
+        },
+      ],
+    }],
+    generationConfig: { temperature: 0.1, maxOutputTokens: 8192 },
+  };
+  const data = await callGemini(apiKey, model, body);
+  const text = pickText(data);
+  if (!text) {
+    const finish = data?.candidates?.[0]?.finishReason;
+    throw new Error(`Gemini returned no transcript${finish ? ` (finishReason: ${finish})` : ''}. Try a shorter or clearer recording.`);
+  }
+  return text;
+}
+
 function guessMimeFromPath(p: string): string {
   const ext = path.extname(p).toLowerCase();
   switch (ext) {
@@ -528,9 +584,8 @@ async function generateSoapSectionWithGemini(args: GeminiGenerateArgs): Promise<
   const parts: any[] = [];
   parts.push({ text: buildSectionPrompt(args.meta, transcript, notes, hasAudio, section, existingSoap) });
   if (hasAudio && args.audioPath) {
-    const audioBytes = fs.readFileSync(args.audioPath);
-    const b64 = audioBytes.toString('base64');
-    parts.push({ inlineData: { mimeType: args.audioMimeType || guessMimeFromPath(args.audioPath), data: b64 } });
+    const audio = prepareAudio(args.audioPath, args.audioMimeType);
+    parts.push({ inlineData: { mimeType: audio.mimeType, data: audio.data } });
   } else {
     parts.push({ text: `TRANSCRIPT/NOTES:\n${[transcript, notes ? `ADDITIONAL CLINICAL NOTES:\n${notes}` : ''].filter(Boolean).join('\n\n')}` });
   }
